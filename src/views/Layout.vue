@@ -1,0 +1,211 @@
+<template>
+    <el-container class="layout-container">
+        <el-aside width="240px" class="aside">
+            <div class="logo">
+                <img src="../assets/vue.svg" alt="logo" class="logo-img" />
+                <span class="logo-text">智慧农业监控</span>
+            </div>
+            <el-menu :default-active="route.path" class="menu" router :collapse="isCollapse">
+                <el-menu-item index="/">
+                    <el-icon>
+                        <Monitor />
+                    </el-icon>
+                    <template #title>实时监控</template>
+                </el-menu-item>
+                <el-menu-item index="/alerts">
+                    <el-icon>
+                        <WarningFilled />
+                    </el-icon>
+                    <template #title>预警通知</template>
+                </el-menu-item>
+                <el-menu-item v-if="userStore.userInfo?.admin" index="/users">
+                    <el-icon>
+                        <User />
+                    </el-icon>
+                    <template #title>用户管理</template>
+                </el-menu-item>
+            </el-menu>
+        </el-aside>
+
+        <el-container>
+            <el-header class="header">
+                <div class="header-left">
+                    <el-icon class="collapse-btn" @click="toggleCollapse">
+                        <Fold v-if="!isCollapse" />
+                        <Expand v-else />
+                    </el-icon>
+                    <el-breadcrumb v-if="route.meta.title">
+                        <el-breadcrumb-item>{{ route.meta.title }}</el-breadcrumb-item>
+                    </el-breadcrumb>
+                </div>
+                <div class="header-right">
+                    <el-select v-if="userStore.userInfo?.admin === 2" v-model="currentArea" placeholder="选择区域"
+                        class="area-select" @change="handleAreaChange">
+                        <el-option label="华师" :value="1" />
+                        <el-option label="韶光有线" :value="2" />
+                        <el-option label="实验室" :value="3" />
+                        <el-option label="普宁" :value="4" />
+                    </el-select>
+
+                    <el-dropdown @command="handleCommand">
+                        <span class="user-info">
+                            <el-avatar :size="32" :icon="User" />
+                            <span class="username">{{ userStore.userInfo?.username }}</span>
+                        </span>
+                        <template #dropdown>
+                            <el-dropdown-menu>
+                                <el-dropdown-item command="logout">退出登录</el-dropdown-item>
+                            </el-dropdown-menu>
+                        </template>
+                    </el-dropdown>
+                </div>
+            </el-header>
+
+            <el-main class="main">
+                <router-view v-slot="{ Component }">
+                    <transition name="fade" mode="out-in">
+                        <component :is="Component" />
+                    </transition>
+                </router-view>
+            </el-main>
+        </el-container>
+    </el-container>
+</template>
+
+<script setup lang="ts">
+import { ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { Monitor, User, Fold, Expand, WarningFilled } from '@element-plus/icons-vue'
+import { useUserStore } from '../stores/user'
+
+const route = useRoute()
+const router = useRouter()
+const userStore = useUserStore()
+const isCollapse = ref(false)
+const currentArea = ref(userStore.userInfo?.areaId || 1)
+
+const handleAreaChange = async (value: number) => {
+    await userStore.changeArea(value)
+}
+
+const toggleCollapse = () => {
+    isCollapse.value = !isCollapse.value
+}
+
+const handleCommand = (command: string) => {
+    if (command === 'logout') {
+        userStore.logout()
+        router.push('/login')
+    }
+}
+</script>
+
+<style scoped>
+.layout-container {
+    height: 100vh;
+}
+
+.aside {
+    background-color: #001529;
+    transition: width 0.3s;
+    overflow: hidden;
+    width: 190px;
+}
+
+.logo {
+    height: 60px;
+    display: flex;
+    align-items: center;
+    padding: 0 20px;
+    color: white;
+    background-color: #002140;
+}
+
+.logo-img {
+    width: 32px;
+    height: 32px;
+    margin-right: 12px;
+}
+
+.logo-text {
+    font-size: 18px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.menu {
+    border-right: none;
+    background-color: transparent;
+}
+
+:deep(.el-menu) {
+    border-right: none;
+}
+
+:deep(.el-menu-item) {
+    color: #a6adb4;
+}
+
+:deep(.el-menu-item.is-active) {
+    color: #409eff;
+    background-color: #1890ff1a;
+}
+
+.header {
+    background-color: white;
+    border-bottom: 1px solid #f0f0f0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+}
+
+.header-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.collapse-btn {
+    font-size: 20px;
+    cursor: pointer;
+    color: #666;
+}
+
+.header-right {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.area-select {
+    width: 120px;
+}
+
+.user-info {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+}
+
+.username {
+    font-size: 14px;
+    color: #666;
+}
+
+.main {
+    background-color: #f0f2f5;
+    padding: 16px;
+}
+
+.fade-enter-active,
+.fade-leave-active {
+    transition: opacity 0.3s ease;
+}
+
+.fade-enter-from,
+.fade-leave-to {
+    opacity: 0;
+}
+</style>

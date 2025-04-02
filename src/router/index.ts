@@ -1,0 +1,69 @@
+import { createRouter, createWebHistory } from "vue-router";
+import type { RouteRecordRaw } from "vue-router";
+import { useUserStore } from "../stores/user";
+
+const routes: Array<RouteRecordRaw> = [
+  {
+    path: "/login",
+    name: "Login",
+    component: () => import("../views/Login.vue"),
+    meta: { requiresAuth: false },
+  },
+  {
+    path: "/",
+    name: "Layout",
+    component: () => import("../views/Layout.vue"),
+    meta: { requiresAuth: true },
+    children: [
+      {
+        path: "",
+        name: "Monitor",
+        component: () => import("../views/Monitor.vue"),
+      },
+      {
+        path: "alerts",
+        name: "Alerts",
+        component: () => import("../views/Alerts.vue"),
+      },
+      {
+        path: "users",
+        name: "Users",
+        component: () => import("../views/Users.vue"),
+        meta: { requiresAdmin: true },
+      },
+    ],
+  },
+  {
+    path: "/:pathMatch(.*)*",
+    redirect: "/",
+  },
+];
+
+const router = createRouter({
+  history: createWebHistory(),
+  routes,
+});
+
+router.beforeEach((to, from, next) => {
+  const userStore = useUserStore();
+  const token = localStorage.getItem("token");
+
+  if (to.meta.requiresAuth && !token) {
+    next("/login");
+    return;
+  }
+
+  if (to.meta.requiresAdmin && userStore.userInfo?.admin === 0) {
+    next("/");
+    return;
+  }
+
+  if (to.path === "/login" && token) {
+    next("/");
+    return;
+  }
+
+  next();
+});
+
+export default router;
