@@ -69,9 +69,9 @@
             <el-col :span="8">
                 <div class="right-panel">
                     <!-- 右上：近一个月数据滚动展示 -->
-                    <div class="monthly-panel">
+                    <!-- <div class="monthly-panel">
                         <monthly-data-view :key="userStore.userInfo?.areaId" />
-                    </div>
+                    </div> -->
 
                     <!-- 右下：历史数据查询 -->
                     <div class="history-panel">
@@ -89,7 +89,7 @@ import { Loading } from '@element-plus/icons-vue'
 import { useUserStore } from '../stores/user'
 import * as echarts from 'echarts'
 import request from '../utils/request'
-import MonthlyDataView from '../components/MonthlyDataView.vue'
+// import MonthlyDataView from '../components/MonthlyDataView.vue'
 import HistoryDataQuery from '../components/HistoryDataQuery.vue'
 
 interface SensorData {

@@ -28,23 +28,30 @@ Base URLs:
 * API Key (apikey-header-Authorization)
     - Parameter Name: **Authorization**, in: header. 
 
-# SensorController
+# 图片接口
 
-## GET 获取历史数据
+## POST 上传图片
 
-GET /api/sensor/history
+POST /api/image/upload
+
+> Body 请求参数
+
+```yaml
+image: file://D:\develop\Python-study\dataset\1.jpg
+farm: 华师
+area: 区域一
+
+```
 
 ### 请求参数
 
 |名称|位置|类型|必选|说明|
 |---|---|---|---|---|
-|startTime|query|string| 是 |none|
-|endTime|query|string| 是 |none|
-|areaId|query|integer| 否 |none|
-|sensorTypeId|query|integer| 否 |none|
-|current|query|integer| 是 |none|
-|size|query|integer| 是 |none|
 |Authorization|header|string| 否 |none|
+|body|body|object| 否 |none|
+|» image|body|string(binary)| 否 |none|
+|» farm|body|string| 否 |农场|
+|» area|body|string| 否 |区域|
 
 > 返回示例
 
@@ -55,112 +62,8 @@ GET /api/sensor/history
   "code": 200,
   "info": "success",
   "data": {
-    "records": [
-      {
-        "id": 1655433,
-        "sensorParamId": 32,
-        "sensorId": 3,
-        "value": 618,
-        "dataTime": "2025-04-01 21:16:40",
-        "sensorName": "华师3合1环境传感器1",
-        "paramName": "二氧化碳",
-        "paramSign": "ppm"
-      },
-      {
-        "id": 1655432,
-        "sensorParamId": 31,
-        "sensorId": 3,
-        "value": 20.3,
-        "dataTime": "2025-04-01 21:16:40",
-        "sensorName": "华师3合1环境传感器1",
-        "paramName": "温度",
-        "paramSign": "℃"
-      },
-      {
-        "id": 1655431,
-        "sensorParamId": 30,
-        "sensorId": 3,
-        "value": 77.3,
-        "dataTime": "2025-04-01 21:16:40",
-        "sensorName": "华师3合1环境传感器1",
-        "paramName": "湿度",
-        "paramSign": "%"
-      },
-      {
-        "id": 1655430,
-        "sensorParamId": 33,
-        "sensorId": 5,
-        "value": 512,
-        "dataTime": "2025-04-01 21:16:37",
-        "sensorName": "华师纯光照传感器2",
-        "paramName": "光照度",
-        "paramSign": "lux"
-      },
-      {
-        "id": 1655429,
-        "sensorParamId": 33,
-        "sensorId": 4,
-        "value": 3,
-        "dataTime": "2025-04-01 21:16:33",
-        "sensorName": "华师纯光照传感器1",
-        "paramName": "光照度",
-        "paramSign": "lux"
-      },
-      {
-        "id": 1655428,
-        "sensorParamId": 32,
-        "sensorId": 6,
-        "value": 606,
-        "dataTime": "2025-04-01 21:16:29",
-        "sensorName": "华师3合1环境传感器2",
-        "paramName": "二氧化碳",
-        "paramSign": "ppm"
-      },
-      {
-        "id": 1655427,
-        "sensorParamId": 31,
-        "sensorId": 6,
-        "value": 20.6,
-        "dataTime": "2025-04-01 21:16:29",
-        "sensorName": "华师3合1环境传感器2",
-        "paramName": "温度",
-        "paramSign": "℃"
-      },
-      {
-        "id": 1655426,
-        "sensorParamId": 30,
-        "sensorId": 6,
-        "value": 76.2,
-        "dataTime": "2025-04-01 21:16:29",
-        "sensorName": "华师3合1环境传感器2",
-        "paramName": "湿度",
-        "paramSign": "%"
-      },
-      {
-        "id": 1655425,
-        "sensorParamId": 33,
-        "sensorId": 8,
-        "value": 17,
-        "dataTime": "2025-04-01 21:16:26",
-        "sensorName": "华师纯光照传感器4",
-        "paramName": "光照度",
-        "paramSign": "lux"
-      },
-      {
-        "id": 1655424,
-        "sensorParamId": 33,
-        "sensorId": 7,
-        "value": 75,
-        "dataTime": "2025-04-01 21:16:22",
-        "sensorName": "华师纯光照传感器3",
-        "paramName": "光照度",
-        "paramSign": "lux"
-      }
-    ],
-    "total": 18017,
-    "size": 10,
-    "current": 1,
-    "pages": 1802
+    "imageId": "929a1dfb5e9a4135b26ae1171a8726bc",
+    "imageUrl": "https://autogo.oss-cn-guangzhou.aliyuncs.com/analysis/929a1dfb5e9a4135b26ae1171a8726bc.png"
   }
 }
 ```
@@ -169,27 +72,202 @@ GET /api/sensor/history
 
 |状态码|状态码含义|说明|数据模型|
 |---|---|---|---|
-|200|[OK](https://tools.ietf.org/html/rfc7231#section-6.3.1)|none|[ResponsePageSensorHistoryData](#schemaresponsepagesensorhistorydata)|
+|200|[OK](https://tools.ietf.org/html/rfc7231#section-6.3.1)|none|[ResponseImageResponse](#schemaresponseimageresponse)|
+
+## POST 执行检测
+
+POST /api/image/execute
+
+### 请求参数
+
+|名称|位置|类型|必选|说明|
+|---|---|---|---|---|
+|imageId|query|string| 否 |none|
+|Authorization|header|string| 否 |none|
+
+> 返回示例
+
+```json
+{
+  "code": 0,
+  "info": "",
+  "data": {
+    "originImageId": "",
+    "resultImageId": "",
+    "originUrl": "",
+    "resultUrl": "",
+    "hasVirus": false
+  }
+}
+```
+
+```json
+{
+  "code": 200,
+  "info": "success",
+  "data": {
+    "originImageId": "929a1dfb5e9a4135b26ae1171a8726bc",
+    "resultImageId": null,
+    "originUrl": "https://autogo.oss-cn-guangzhou.aliyuncs.com/analysis/929a1dfb5e9a4135b26ae1171a8726bc.png",
+    "resultUrl": null,
+    "hasVirus": false
+  }
+}
+```
+
+```json
+{
+  "code": 200,
+  "info": "success",
+  "data": {
+    "originImageId": "0c7b421c8b2d4e88b126dc86af9ce48d",
+    "resultImageId": "91a077d6a8694756a4f28c51d0c1f3d7",
+    "originUrl": "https://autogo.oss-cn-guangzhou.aliyuncs.com/analysis/0c7b421c8b2d4e88b126dc86af9ce48d.jpg",
+    "resultUrl": "https://autogo.oss-cn-guangzhou.aliyuncs.com/analysis/91a077d6a8694756a4f28c51d0c1f3d7.jpg",
+    "hasVirus": true
+  }
+}
+```
+
+### 返回结果
+
+|状态码|状态码含义|说明|数据模型|
+|---|---|---|---|
+|200|[OK](https://tools.ietf.org/html/rfc7231#section-6.3.1)|none|[ResponseDetectResponse](#schemaresponsedetectresponse)|
+
+## GET 查询未检测的图片
+
+GET /api/image/undetected
+
+### 请求参数
+
+|名称|位置|类型|必选|说明|
+|---|---|---|---|---|
+|farm|query|string| 否 |none|
+|area|query|string| 否 |none|
+|Authorization|header|string| 否 |none|
+
+> 返回示例
+
+> 200 Response
+
+```json
+{
+  "code": 200,
+  "info": "success",
+  "data": [
+    {
+      "imageId": "a89696320bff4aeda659540ab9fd6142",
+      "imageUrl": "https://autogo.oss-cn-guangzhou.aliyuncs.com/analysis/a89696320bff4aeda659540ab9fd6142.png"
+    },
+    {
+      "imageId": "36c6c819cba7492ab918946189bd6eb8",
+      "imageUrl": "https://autogo.oss-cn-guangzhou.aliyuncs.com/analysis/36c6c819cba7492ab918946189bd6eb8.jpg"
+    }
+  ]
+}
+```
+
+### 返回结果
+
+|状态码|状态码含义|说明|数据模型|
+|---|---|---|---|
+|200|[OK](https://tools.ietf.org/html/rfc7231#section-6.3.1)|none|[ResponseListImageResponse](#schemaresponselistimageresponse)|
+
+## GET 查询图片
+
+GET /api/image
+
+### 请求参数
+
+|名称|位置|类型|必选|说明|
+|---|---|---|---|---|
+|farm|query|string| 否 |none|
+|area|query|string| 否 |none|
+|Authorization|header|string| 否 |none|
+
+> 返回示例
+
+> 200 Response
+
+```json
+{
+  "code": 200,
+  "info": "success",
+  "data": [
+    [
+      {
+        "imageId": "929a1dfb5e9a4135b26ae1171a8726bc",
+        "imageUrl": "https://autogo.oss-cn-guangzhou.aliyuncs.com/analysis/929a1dfb5e9a4135b26ae1171a8726bc.png"
+      },
+      {
+        "imageId": "929a1dfb5e9a4135b26ae1171a8726bc",
+        "imageUrl": "https://autogo.oss-cn-guangzhou.aliyuncs.com/analysis/929a1dfb5e9a4135b26ae1171a8726bc.png"
+      }
+    ],
+    [
+      {
+        "imageId": "929a1dfb5e9a4135b26ae1171a8726bc",
+        "imageUrl": "https://autogo.oss-cn-guangzhou.aliyuncs.com/analysis/929a1dfb5e9a4135b26ae1171a8726bc.png"
+      },
+      {
+        "imageId": "929a1dfb5e9a4135b26ae1171a8726bc",
+        "imageUrl": "https://autogo.oss-cn-guangzhou.aliyuncs.com/analysis/929a1dfb5e9a4135b26ae1171a8726bc.png"
+      }
+    ]
+  ]
+}
+```
+
+### 返回结果
+
+|状态码|状态码含义|说明|数据模型|
+|---|---|---|---|
+|200|[OK](https://tools.ietf.org/html/rfc7231#section-6.3.1)|none|[ResponseListListImageResponse](#schemaresponselistlistimageresponse)|
+
+## GET 下载图片
+
+GET /api/image/picture
+
+### 请求参数
+
+|名称|位置|类型|必选|说明|
+|---|---|---|---|---|
+|filePath|query|string| 否 |none|
+|Authorization|header|string| 否 |none|
+
+> 返回示例
+
+> 200 Response
+
+```json
+{}
+```
+
+### 返回结果
+
+|状态码|状态码含义|说明|数据模型|
+|---|---|---|---|
+|200|[OK](https://tools.ietf.org/html/rfc7231#section-6.3.1)|none|Inline|
+
+### 返回数据结构
 
 # 数据模型
 
-<h2 id="tocS_SensorHistoryData">SensorHistoryData</h2>
+<h2 id="tocS_DetectResponse">DetectResponse</h2>
 
-<a id="schemasensorhistorydata"></a>
-<a id="schema_SensorHistoryData"></a>
-<a id="tocSsensorhistorydata"></a>
-<a id="tocssensorhistorydata"></a>
+<a id="schemadetectresponse"></a>
+<a id="schema_DetectResponse"></a>
+<a id="tocSdetectresponse"></a>
+<a id="tocsdetectresponse"></a>
 
 ```json
 {
-  "id": 0,
-  "sensorParamId": 0,
-  "sensorId": 0,
-  "value": 0,
-  "dataTime": "string",
-  "sensorName": "string",
-  "paramName": "string",
-  "paramSign": "string"
+  "originImageId": "string",
+  "resultImageId": "string",
+  "originUrl": "string",
+  "resultUrl": "string",
+  "hasVirus": true
 }
 
 ```
@@ -198,129 +276,29 @@ GET /api/sensor/history
 
 |名称|类型|必选|约束|中文名|说明|
 |---|---|---|---|---|---|
-|id|integer|false|none||none|
-|sensorParamId|integer|false|none||none|
-|sensorId|integer|false|none||none|
-|value|number|false|none||none|
-|dataTime|string|false|none||none|
-|sensorName|string|false|none||none|
-|paramName|string|false|none||none|
-|paramSign|string|false|none||none|
+|originImageId|string|false|none||none|
+|resultImageId|string|false|none||none|
+|originUrl|string|false|none||none|
+|resultUrl|string|false|none||none|
+|hasVirus|boolean|false|none||none|
 
-<h2 id="tocS_OrderItem">OrderItem</h2>
+<h2 id="tocS_ResponseDetectResponse">ResponseDetectResponse</h2>
 
-<a id="schemaorderitem"></a>
-<a id="schema_OrderItem"></a>
-<a id="tocSorderitem"></a>
-<a id="tocsorderitem"></a>
-
-```json
-{
-  "column": "string",
-  "asc": true
-}
-
-```
-
-### 属性
-
-|名称|类型|必选|约束|中文名|说明|
-|---|---|---|---|---|---|
-|column|string|false|none||none|
-|asc|boolean|false|none||none|
-
-<h2 id="tocS_PageSensorHistoryData">PageSensorHistoryData</h2>
-
-<a id="schemapagesensorhistorydata"></a>
-<a id="schema_PageSensorHistoryData"></a>
-<a id="tocSpagesensorhistorydata"></a>
-<a id="tocspagesensorhistorydata"></a>
-
-```json
-{
-  "records": [
-    {
-      "id": 0,
-      "sensorParamId": 0,
-      "sensorId": 0,
-      "value": 0,
-      "dataTime": "string",
-      "sensorName": "string",
-      "paramName": "string",
-      "paramSign": "string"
-    }
-  ],
-  "total": 0,
-  "size": 0,
-  "current": 0,
-  "orders": [
-    {
-      "column": "string",
-      "asc": true
-    }
-  ],
-  "optimizeCountSql": true,
-  "searchCount": true,
-  "optimizeJoinOfCountSql": true,
-  "maxLimit": 0,
-  "countId": "string"
-}
-
-```
-
-### 属性
-
-|名称|类型|必选|约束|中文名|说明|
-|---|---|---|---|---|---|
-|records|[[SensorHistoryData](#schemasensorhistorydata)]|false|none||none|
-|total|integer(int64)|false|none||none|
-|size|integer(int64)|false|none||none|
-|current|integer(int64)|false|none||none|
-|orders|[[OrderItem](#schemaorderitem)]|false|none||none|
-|optimizeCountSql|boolean|false|none||none|
-|searchCount|boolean|false|none||none|
-|optimizeJoinOfCountSql|boolean|false|none||none|
-|maxLimit|integer(int64)|false|none||none|
-|countId|string|false|none||none|
-
-<h2 id="tocS_ResponsePageSensorHistoryData">ResponsePageSensorHistoryData</h2>
-
-<a id="schemaresponsepagesensorhistorydata"></a>
-<a id="schema_ResponsePageSensorHistoryData"></a>
-<a id="tocSresponsepagesensorhistorydata"></a>
-<a id="tocsresponsepagesensorhistorydata"></a>
+<a id="schemaresponsedetectresponse"></a>
+<a id="schema_ResponseDetectResponse"></a>
+<a id="tocSresponsedetectresponse"></a>
+<a id="tocsresponsedetectresponse"></a>
 
 ```json
 {
   "code": 0,
   "info": "string",
   "data": {
-    "records": [
-      {
-        "id": 0,
-        "sensorParamId": 0,
-        "sensorId": 0,
-        "value": 0,
-        "dataTime": "string",
-        "sensorName": "string",
-        "paramName": "string",
-        "paramSign": "string"
-      }
-    ],
-    "total": 0,
-    "size": 0,
-    "current": 0,
-    "orders": [
-      {
-        "column": "string",
-        "asc": true
-      }
-    ],
-    "optimizeCountSql": true,
-    "searchCount": true,
-    "optimizeJoinOfCountSql": true,
-    "maxLimit": 0,
-    "countId": "string"
+    "originImageId": "string",
+    "resultImageId": "string",
+    "originUrl": "string",
+    "resultUrl": "string",
+    "hasVirus": true
   }
 }
 
@@ -332,5 +310,114 @@ GET /api/sensor/history
 |---|---|---|---|---|---|
 |code|integer|false|none||none|
 |info|string|false|none||none|
-|data|[PageSensorHistoryData](#schemapagesensorhistorydata)|false|none||none|
+|data|[DetectResponse](#schemadetectresponse)|false|none||none|
+
+<h2 id="tocS_ResponseImageResponse">ResponseImageResponse</h2>
+
+<a id="schemaresponseimageresponse"></a>
+<a id="schema_ResponseImageResponse"></a>
+<a id="tocSresponseimageresponse"></a>
+<a id="tocsresponseimageresponse"></a>
+
+```json
+{
+  "code": 0,
+  "info": "string",
+  "data": {
+    "imageId": "string",
+    "imageUrl": "string"
+  }
+}
+
+```
+
+### 属性
+
+|名称|类型|必选|约束|中文名|说明|
+|---|---|---|---|---|---|
+|code|integer|false|none||none|
+|info|string|false|none||none|
+|data|[ImageResponse](#schemaimageresponse)|false|none||none|
+
+<h2 id="tocS_ImageResponse">ImageResponse</h2>
+
+<a id="schemaimageresponse"></a>
+<a id="schema_ImageResponse"></a>
+<a id="tocSimageresponse"></a>
+<a id="tocsimageresponse"></a>
+
+```json
+{
+  "imageId": "string",
+  "imageUrl": "string"
+}
+
+```
+
+### 属性
+
+|名称|类型|必选|约束|中文名|说明|
+|---|---|---|---|---|---|
+|imageId|string|false|none||none|
+|imageUrl|string|false|none||none|
+
+<h2 id="tocS_ResponseListListImageResponse">ResponseListListImageResponse</h2>
+
+<a id="schemaresponselistlistimageresponse"></a>
+<a id="schema_ResponseListListImageResponse"></a>
+<a id="tocSresponselistlistimageresponse"></a>
+<a id="tocsresponselistlistimageresponse"></a>
+
+```json
+{
+  "code": 0,
+  "info": "string",
+  "data": [
+    [
+      {
+        "imageId": "string",
+        "imageUrl": "string"
+      }
+    ]
+  ]
+}
+
+```
+
+### 属性
+
+|名称|类型|必选|约束|中文名|说明|
+|---|---|---|---|---|---|
+|code|integer|false|none||none|
+|info|string|false|none||none|
+|data|[array]|false|none||none|
+
+<h2 id="tocS_ResponseListImageResponse">ResponseListImageResponse</h2>
+
+<a id="schemaresponselistimageresponse"></a>
+<a id="schema_ResponseListImageResponse"></a>
+<a id="tocSresponselistimageresponse"></a>
+<a id="tocsresponselistimageresponse"></a>
+
+```json
+{
+  "code": 0,
+  "info": "string",
+  "data": [
+    {
+      "imageId": "string",
+      "imageUrl": "string"
+    }
+  ]
+}
+
+```
+
+### 属性
+
+|名称|类型|必选|约束|中文名|说明|
+|---|---|---|---|---|---|
+|code|integer|false|none||none|
+|info|string|false|none||none|
+|data|[[ImageResponse](#schemaimageresponse)]|false|none||none|
 

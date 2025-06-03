@@ -24,6 +24,18 @@
                     </el-icon>
                     <template #title>用户管理</template>
                 </el-menu-item>
+                <el-menu-item index="/imagedetect">
+                    <el-icon>
+                        <UploadFilled />
+                    </el-icon>
+                    <template #title>图片检测</template>
+                </el-menu-item>
+                <el-menu-item index="/gis">
+                    <el-icon>
+                        <Location />
+                    </el-icon>
+                    <template #title>GIS地图</template>
+                </el-menu-item>
             </el-menu>
         </el-aside>
 
@@ -41,10 +53,7 @@
                 <div class="header-right">
                     <el-select v-if="userStore.userInfo?.admin === 2" v-model="currentArea" placeholder="选择区域"
                         class="area-select" @change="handleAreaChange">
-                        <el-option label="华师" :value="1" />
-                        <el-option label="韶光有线" :value="2" />
-                        <el-option label="实验室" :value="3" />
-                        <el-option label="普宁" :value="4" />
+                        <el-option v-for="area in areas" :key="area.id" :label="area.name" :value="area.id" />
                     </el-select>
 
                     <el-dropdown @command="handleCommand">
@@ -73,16 +82,34 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Monitor, User, Fold, Expand, WarningFilled } from '@element-plus/icons-vue'
+import { Monitor, User, Fold, Expand, WarningFilled, UploadFilled } from '@element-plus/icons-vue'
 import { useUserStore } from '../stores/user'
+import { fetchAreas } from '../services/area';
 
+interface Area {
+    id: number;
+    name: string;
+}
+
+const areas = ref<Area[]>([
+    { id: 0, name: 'NO DATA' }
+]);
 const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
 const isCollapse = ref(false)
 const currentArea = ref(userStore.userInfo?.areaId || 1)
+
+onMounted(async () => {
+    try {
+        const res = await fetchAreas();
+        areas.value = res.data;
+    } catch (error) {
+        console.error('Failed to fetch areas:', error);
+    }
+});
 
 const handleAreaChange = async (value: number) => {
     await userStore.changeArea(value)

@@ -159,7 +159,7 @@ const handleSizeChange = (val: number) => {
 onMounted(() => {
     if (localStorage.getItem('token')) {
         initDateRange();
-        fetchHistoryData();
+        // fetchHistoryData();
     }
 });
 </script>

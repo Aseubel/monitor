@@ -31,6 +31,17 @@ const routes: Array<RouteRecordRaw> = [
         component: () => import("../views/Users.vue"),
         meta: { requiresAdmin: true },
       },
+      {
+        path: "imagedetect",
+        name: "ImageDetect",
+        component: () => import("../views/ImageDetect/ImageDetect.vue"),
+        meta: { title: "图片检测" },
+      },
+      {
+        path: "gis",
+        name: "Gis",
+        component: () => import("../views/gis/GisPage.vue"),
+      },
     ],
   },
   {

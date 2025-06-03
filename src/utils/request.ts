@@ -10,7 +10,7 @@ import { ElMessage } from "element-plus";
 // 创建axios实例
 const request: AxiosInstance = axios.create({
   baseURL: "/api",
-  timeout: 15 * 1000, // 请求超时时间 15s
+  timeout: 30 * 1000, // 请求超时时间 30s
   headers: {
     "Content-Type": "application/json;charset=utf-8",
   },

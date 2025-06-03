@@ -84,6 +84,7 @@ import { Plus, Edit, Delete } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import type { FormInstance } from 'element-plus'
 import { useUserStore } from '../stores/user'
+import request from '../utils/request'
 
 interface UserForm {
     id?: number
@@ -137,19 +138,10 @@ initAreas()
 
 const fetchUserList = async () => {
     try {
-        const response = await fetch(`http://localhost:20611/api/user/list/${userStore.userInfo?.areaId}`, {
-            headers: {
-                'Authorization': localStorage.getItem('token') || ''
-            }
-        })
-        const result = await response.json()
-        if (result.code === 200) {
-            userList.value = result.data
-        } else {
-            ElMessage.error(result.info || '获取用户列表失败')
-        }
+        const result = await request.get(`/user/list/${userStore.userInfo?.areaId}`)
+        userList.value = result.data
     } catch (error) {
-        ElMessage.error('网络错误，请稍后重试')
+        // 错误已在request.ts中统一处理
     }
 }
 
@@ -196,48 +188,23 @@ const handleDelete = async (row: UserForm) => {
             type: 'warning'
         })
 
-        const response = await fetch(`http://localhost:20611/api/user/delete/${row.userId}`, {
-            method: 'DELETE',
-            headers: {
-                'Authorization': localStorage.getItem('token') || ''
-            }
-        })
-        const result = await response.json()
-
-        if (result.code === 200) {
-            ElMessage.success('删除成功')
-            fetchUserList()
-        } else {
-            ElMessage.error(result.info || '删除失败')
-        }
+        await request.delete(`/user/delete/${row.userId}`)
+        ElMessage.success('删除成功')
+        fetchUserList()
     } catch (error) {
         if (error !== 'cancel') {
-            ElMessage.error('操作失败，请重试')
+            // 错误已在request.ts中统一处理
         }
     }
 }
 
 const handleStatusChange = async (row: UserForm) => {
     try {
-        const response = await fetch('http://localhost:20611/api/user/update', {
-            method: 'PUT',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': localStorage.getItem('token') || ''
-            },
-            body: JSON.stringify(row)
-        })
-        const result = await response.json()
-
-        if (result.code === 200) {
-            ElMessage.success('状态更新成功')
-        } else {
-            row.isEnabled = !row.isEnabled
-            ElMessage.error(result.info || '状态更新失败')
-        }
+        await request.put('/user/update', row)
+        ElMessage.success('状态更新成功')
     } catch (error) {
         row.isEnabled = !row.isEnabled
-        ElMessage.error('网络错误，请稍后重试')
+        // 错误已在request.ts中统一处理
     }
 }
 
@@ -248,29 +215,15 @@ const handleSubmit = async () => {
         if (valid) {
             submitting.value = true
             try {
-                const url = form.id
-                    ? 'http://localhost:20611/api/user/update'
-                    : 'http://localhost:20611/api/user/create'
+                const url = form.id ? '/user/update' : '/user/create'
+                const method = form.id ? 'put' : 'post'
 
-                const response = await fetch(url, {
-                    method: form.id ? 'PUT' : 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': localStorage.getItem('token') || ''
-                    },
-                    body: JSON.stringify(form)
-                })
-                const result = await response.json()
-
-                if (result.code === 200) {
-                    ElMessage.success(form.id ? '更新成功' : '创建成功')
-                    dialogVisible.value = false
-                    fetchUserList()
-                } else {
-                    ElMessage.error(result.info || (form.id ? '更新失败' : '创建失败'))
-                }
+                await request[method](url, form)
+                ElMessage.success(form.id ? '更新成功' : '创建成功')
+                dialogVisible.value = false
+                fetchUserList()
             } catch (error) {
-                ElMessage.error('网络错误，请稍后重试')
+                // 错误已在request.ts中统一处理
             } finally {
                 submitting.value = false
             }
