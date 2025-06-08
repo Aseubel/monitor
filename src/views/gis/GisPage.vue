@@ -31,15 +31,45 @@
                     <div class="legend-title">图例</div>
                     <div class="legend-item">
                         <div class="legend-color"
-                            style="background-color: rgba(255, 0, 0, 0.1); border: 2px solid rgba(255, 0, 0, 0.8);">
+                            style="background-color: rgba(76, 175, 80, 0.3); border: 2px solid rgba(76, 175, 80, 0.8);">
                         </div>
-                        <div class="legend-label">种植区域</div>
+                        <div class="legend-label">番茄种植区</div>
                     </div>
                     <div class="legend-item">
                         <div class="legend-color"
-                            style="background-color: rgba(0, 120, 255, 1); border: 2px solid white; border-radius: 50%;">
+                            style="background-color: rgba(33, 150, 243, 1); border: 2px solid white; border-radius: 50%;">
                         </div>
-                        <div class="legend-label">传感器</div>
+                        <div class="legend-label">水分传感器</div>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color"
+                            style="background-color: rgba(244, 67, 54, 1); border: 2px solid white; border-radius: 50%;">
+                        </div>
+                        <div class="legend-label">温度传感器</div>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color"
+                            style="background-color: rgba(76, 175, 80, 1); border: 2px solid white; border-radius: 50%;">
+                        </div>
+                        <div class="legend-label">气体传感器</div>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color"
+                            style="background-color: rgba(255, 235, 59, 1); border: 2px solid white; border-radius: 50%;">
+                        </div>
+                        <div class="legend-label">光照传感器</div>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color"
+                            style="background-color: rgba(0, 188, 212, 1); border: 2px solid white; border-radius: 50%;">
+                        </div>
+                        <div class="legend-label">化学传感器</div>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color"
+                            style="background-color: rgba(255, 152, 0, 1); border: 2px solid white; border-radius: 50%;">
+                        </div>
+                        <div class="legend-label">环境传感器</div>
                     </div>
                 </div>
 
@@ -47,7 +77,7 @@
                     <div class="info-title">区域信息</div>
                     <div class="info-content">
                         <div class="info-item" v-for="area in areas" :key="'area-' + area.id">
-                            <div class="info-label">{{ area.info }}</div>
+                            <div class="info-label">{{ area.info.split(' - ')[0] }}</div>
                         </div>
                     </div>
                 </div>
@@ -58,17 +88,21 @@
                     <img :src="imageUrl" @click="handleImageClick" ref="imageRef" />
                     <div v-for="(area, index) in areas" :key="index" :style="getAreaStyle(area)"
                         @click.stop="showAreaInfo(area)" @mouseover="hoveredItem = { type: 'area', id: area.id }"
-                        @mouseleave="hoveredItem = null" class="area-marker">
-                        <div v-if="isHovered('area', area.id)" class="tooltip">{{ area.info }}</div>
+                        @mouseleave="hoveredItem = null" class="area-marker" v-show="showAreaLayer">
+                        <div v-if="isHovered('area', area.id)" class="tooltip">{{ area.info.split(' - ')[0] }}</div>
                     </div>
                     <div v-for="(point, index) in points" :key="index" :style="getPointStyle(point)"
                         @click.stop="showSensorInfo(point)" @mouseover="hoveredItem = { type: 'point', id: point.id }"
-                        @mouseleave="hoveredItem = null" class="point-marker">
-                        <div v-if="isHovered('point', point.id)" class="tooltip">{{ point.info }}</div>
+                        @mouseleave="hoveredItem = null" class="point-marker" v-show="showSensorLayer">
+                        <div v-if="isHovered('point', point.id)" class="tooltip">{{ point.info.split(' - ')[0] }}</div>
                     </div>
                 </div>
 
                 <div class="map-controls">
+                    <!-- <div class="coordinates card-shadow">
+                        <div class="coord-label">坐标:</div>
+                        <div class="coord-value">E: 120°15'32" N: 30°18'45"</div>
+                    </div> -->
                     <div class="scale-bar card-shadow">
                         <div class="scale-line"></div>
                         <div class="scale-text">500米</div>
@@ -76,6 +110,18 @@
                     <div class="north-arrow card-shadow">
                         <div class="arrow">↑</div>
                         <div class="arrow-text">N</div>
+                    </div>
+                    <div class="layer-control card-shadow">
+                        <div class="layer-title">图层</div>
+                        <div class="layer-item">
+                            <input type="checkbox" id="area-layer" v-model="showAreaLayer" @change="toggleAreaLayer">
+                            <label for="area-layer">种植区域</label>
+                        </div>
+                        <div class="layer-item">
+                            <input type="checkbox" id="sensor-layer" v-model="showSensorLayer"
+                                @change="toggleSensorLayer">
+                            <label for="sensor-layer">传感器</label>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -102,22 +148,34 @@ const imageSize = reactive({
 
 // 区域数据 - 使用相对坐标（百分比）
 const areas = ref([
-    { id: 1, xPercent: 18, yPercent: 26, widthPercent: 18, heightPercent: 15, info: '一号番茄场', color: 'rgba(255, 0, 0, 0.3)' },
-    { id: 2, xPercent: 10, yPercent: 42, widthPercent: 20, heightPercent: 28, info: '二号番茄场', color: 'rgba(255, 0, 0, 0.3)' },
+    { id: 1, xPercent: 18, yPercent: 26, widthPercent: 18, heightPercent: 15, info: '一号番茄种植区 - 面积: 2.5公顷 - 种植品种: 粉果番茄 - 种植日期: 2024-03-15', color: 'rgba(76, 175, 80, 0.3)' },
+    { id: 2, xPercent: 10, yPercent: 42, widthPercent: 20, heightPercent: 28, info: '二号番茄种植区 - 面积: 3.2公顷 - 种植品种: 黄果番茄 - 种植日期: 2024-04-02', color: 'rgba(76, 175, 80, 0.3)' },
 ]);
 
 // 标记点数据 - 使用相对坐标（百分比）
 const points = ref([
-    { id: 1, xPercent: 36, yPercent: 40, info: '湿度传感器1：xx', color: 'rgba(0, 120, 255, 1)' },
-    { id: 2, xPercent: 30, yPercent: 45, info: '湿度传感器2：xx', color: 'rgba(0, 120, 255, 1)' },
-    { id: 3, xPercent: 30, yPercent: 52, info: '温度传感器1：xx', color: 'rgba(0, 120, 255, 1)' },
-    { id: 4, xPercent: 30, yPercent: 70, info: 'CO2浓度传感器1：xx', color: 'rgba(0, 120, 255, 1)' },
+    { id: 1, xPercent: 25, yPercent: 30, info: '土壤湿度传感器 #S001 - 当前值: 42% - 电池: 90% - 上次维护: 2025-05-15', color: 'rgba(33, 150, 243, 1)' },
+    { id: 2, xPercent: 20, yPercent: 35, info: '温度传感器 #T001 - 当前值: 24.5°C - 电池: 85% - 上次维护: 2025-05-28', color: 'rgba(244, 67, 54, 1)' },
+    { id: 3, xPercent: 22, yPercent: 28, info: '光照传感器 #L001 - 当前值: 68000lux - 电池: 92% - 上次维护: 2025-05-05', color: 'rgba(255, 235, 59, 1)' },
+    { id: 4, xPercent: 27, yPercent: 35, info: 'CO2浓度传感器 #C001 - 当前值: 450ppm - 电池: 78% - 上次维护: 2025-05-12', color: 'rgba(76, 175, 80, 1)' },
+    { id: 5, xPercent: 30, yPercent: 29, info: '水位传感器 #W001 - 当前值: 1.2m - 电池: 95% - 上次维护: 2025-05-20', color: 'rgba(33, 150, 243, 1)' },
+    { id: 6, xPercent: 12, yPercent: 45, info: '空气湿度传感器 #H001 - 当前值: 65% - 电池: 88% - 上次维护: 2025-05-08', color: 'rgba(156, 39, 176, 1)' },
+    { id: 7, xPercent: 18, yPercent: 50, info: 'pH值传感器 #P001 - 当前值: 6.8 - 电池: 82% - 上次维护: 2025-05-30', color: 'rgba(0, 188, 212, 1)' },
+    { id: 8, xPercent: 25, yPercent: 55, info: '风速传感器 #W002 - 当前值: 3.2m/s - 电池: 91% - 上次维护: 2025-05-18', color: 'rgba(255, 152, 0, 1)' },
+    { id: 9, xPercent: 15, yPercent: 60, info: '土壤温度传感器 #ST001 - 当前值: 18.2°C - 电池: 87% - 上次维护: 2025-05-10', color: 'rgba(244, 67, 54, 1)' },
+    { id: 10, xPercent: 20, yPercent: 65, info: '氮含量传感器 #N001 - 当前值: 45mg/kg - 电池: 79% - 上次维护: 2025-05-03', color: 'rgba(76, 175, 80, 1)' },
+    { id: 11, xPercent: 28, yPercent: 48, info: '磷含量传感器 #P002 - 当前值: 32mg/kg - 电池: 83% - 上次维护: 2025-05-07', color: 'rgba(0, 188, 212, 1)' },
+    { id: 12, xPercent: 22, yPercent: 58, info: '钾含量传感器 #K001 - 当前值: 120mg/kg - 电池: 88% - 上次维护: 2025-05-14', color: 'rgba(255, 152, 0, 1)' },
 ]);
 
 // 对话框相关
 const dialogVisible = ref(false);
 const dialogTitle = ref('');
 const dialogContent = ref('');
+
+// 图层显示控制
+const showAreaLayer = ref(true);
+const showSensorLayer = ref(true);
 
 // 当前悬停的元素
 const hoveredItem = ref<{ type: 'area' | 'point', id: number } | null>(null);
@@ -165,11 +223,20 @@ const updateImageSize = () => {
     }
 };
 
+// 切换图层显示状态
+const toggleAreaLayer = (event: Event) => {
+    showAreaLayer.value = (event.target as HTMLInputElement).checked;
+};
+
+const toggleSensorLayer = (event: Event) => {
+    showSensorLayer.value = (event.target as HTMLInputElement).checked;
+};
+
 // 获取区域样式
 const getAreaStyle = (area: any) => {
     const isHovering = isHovered('area', area.id);
     return {
-        position: 'absolute',
+        position: 'absolute' as const,
         left: `${area.xPercent}%`,
         top: `${area.yPercent}%`,
         width: `${area.widthPercent}%`,
@@ -177,7 +244,7 @@ const getAreaStyle = (area: any) => {
         backgroundColor: area.color || 'rgba(255, 0, 0, 0.3)',
         border: '2px solid rgba(255, 0, 0, 0.8)',
         borderRadius: '4px',
-        pointerEvents: 'auto',
+        pointerEvents: 'auto' as const,
         cursor: 'pointer',
         transition: 'all 0.3s ease',
         transform: isHovering ? 'scale(1.02)' : 'scale(1)',
@@ -191,7 +258,7 @@ const getPointStyle = (point: any) => {
     const isHovering = isHovered('point', point.id);
     // 点的大小固定为12px，但位置使用百分比
     return {
-        position: 'absolute',
+        position: 'absolute' as const,
         left: `calc(${point.xPercent}% - 6px)`,
         top: `calc(${point.yPercent}% - 6px)`,
         width: '12px',
@@ -199,7 +266,7 @@ const getPointStyle = (point: any) => {
         borderRadius: '50%',
         backgroundColor: point.color || 'rgba(0, 120, 255, 1)',
         border: '2px solid white',
-        pointerEvents: 'auto',
+        pointerEvents: 'auto' as const,
         cursor: 'pointer',
         transition: 'all 0.3s ease',
         transform: isHovering ? 'scale(1.3)' : 'scale(1)',
@@ -427,6 +494,23 @@ onUnmounted(() => {
     gap: 10px;
 }
 
+.coordinates {
+    padding: 8px 12px;
+    font-size: 12px;
+    display: flex;
+    flex-direction: column;
+}
+
+.coord-label {
+    font-weight: bold;
+    color: #409EFF;
+    margin-bottom: 2px;
+}
+
+.coord-value {
+    color: #606266;
+}
+
 .scale-bar {
     padding: 5px 10px;
     display: flex;
@@ -485,5 +569,35 @@ onUnmounted(() => {
     font-size: 12px;
     font-weight: bold;
     color: #409EFF;
+}
+
+.layer-control {
+    padding: 8px 12px;
+    min-width: 120px;
+}
+
+.layer-title {
+    font-size: 14px;
+    font-weight: bold;
+    color: #409EFF;
+    margin-bottom: 8px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid #ebeef5;
+}
+
+.layer-item {
+    display: flex;
+    align-items: center;
+    margin-bottom: 6px;
+}
+
+.layer-item input[type="checkbox"] {
+    margin-right: 8px;
+}
+
+.layer-item label {
+    font-size: 12px;
+    color: #606266;
+    cursor: pointer;
 }
 </style>

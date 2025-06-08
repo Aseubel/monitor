@@ -2,7 +2,7 @@
     <el-container class="layout-container">
         <el-aside width="240px" class="aside">
             <div class="logo">
-                <img src="../assets/vue.svg" alt="logo" class="logo-img" />
+                <img src="../assets/logo.jpg" alt="logo" class="logo-img" />
                 <span class="logo-text">智慧农业监控</span>
             </div>
             <el-menu :default-active="route.path" class="menu" router :collapse="isCollapse">
