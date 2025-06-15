@@ -17,8 +17,8 @@ const routes: Array<RouteRecordRaw> = [
     children: [
       {
         path: "",
-        name: "Monitor",
-        component: () => import("../views/Monitor.vue"),
+        name: "Gis",
+        component: () => import("../views/gis/GisPage.vue"),
       },
       {
         path: "alerts",
@@ -38,9 +38,9 @@ const routes: Array<RouteRecordRaw> = [
         meta: { title: "图片检测" },
       },
       {
-        path: "gis",
-        name: "Gis",
-        component: () => import("../views/gis/GisPage.vue"),
+        path: "ctrl",
+        name: "Monitor",
+        component: () => import("../views/Monitor.vue"),
       },
     ],
   },

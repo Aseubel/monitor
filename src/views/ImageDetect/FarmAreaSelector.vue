@@ -42,26 +42,30 @@ const areas: { value: string; label: string }[] = [
 
 // 在实际应用中，这些数据可能来自 API
 const farmData: Record<string, { label: string; areas: { value: string; label: string }[] }> = {
-    '华师': {
-        label: '华师',
+    // '华师': {
+    //     label: '华师',
+    //     areas: areas,
+    // },
+    // '韶光有线': {
+    //     label: '韶光有线',
+    //     areas: areas,
+    // },
+    // '实验室': {
+    //     label: '实验室',
+    //     areas: [], // 假设这个农场没有区域
+    // },
+    '普宁': {
+        label: '普宁',
         areas: areas,
-    },
-    '韶光有线': {
-        label: '韶光有线',
-        areas: areas,
-    },
-    '实验室': {
-        label: '实验室',
-        areas: [], // 假设这个农场没有区域
     },
     '新丰': {
         label: '新丰',
         areas: areas,
     },
-    '东莞': {
-        label: '东莞',
-        areas: areas,
-    }
+    // '东莞': {
+    //     label: '东莞',
+    //     areas: areas,
+    // }
 };
 
 const props = defineProps<{

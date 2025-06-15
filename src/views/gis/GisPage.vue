@@ -7,69 +7,34 @@
                 </el-icon>
                 <span>智慧农业GIS监控系统</span>
             </div>
-            <!-- <div class="gis-tools">
-                <el-button-group>
-                    <el-button type="primary" plain size="small">
-                        <el-icon><zoom-in /></el-icon>
-                        放大
-                    </el-button>
-                    <el-button type="primary" plain size="small">
-                        <el-icon><zoom-out /></el-icon>
-                        缩小
-                    </el-button>
-                    <el-button type="primary" plain size="small">
-                        <el-icon><refresh-right /></el-icon>
-                        重置
-                    </el-button>
-                </el-button-group>
-            </div> -->
+            <div class="gis-selectors">
+                <div class="selector-group">
+                    <label>地级市:</label>
+                    <el-select v-model="selectedCity" placeholder="请选择地级市" @change="handleCityChange" size="small">
+                        <el-option v-for="city in cities" :key="city.code" :label="city.name" :value="city.code">
+                        </el-option>
+                    </el-select>
+                </div>
+                <div class="selector-group">
+                    <label>农场:</label>
+                    <el-select v-model="selectedFarm" placeholder="请选择农场" @change="handleFarmChange" size="small"
+                        :disabled="!selectedCity">
+                        <el-option v-for="farm in currentFarms" :key="farm.id" :label="farm.name" :value="farm.id">
+                        </el-option>
+                    </el-select>
+                </div>
+            </div>
         </div>
 
         <div class="gis-content">
             <div class="gis-sidebar">
+
                 <div class="gis-legend card-shadow">
-                    <div class="legend-title">图例</div>
-                    <div class="legend-item">
-                        <div class="legend-color"
-                            style="background-color: rgba(76, 175, 80, 0.3); border: 2px solid rgba(76, 175, 80, 0.8);">
-                        </div>
-                        <div class="legend-label">番茄种植区</div>
-                    </div>
-                    <div class="legend-item">
-                        <div class="legend-color"
-                            style="background-color: rgba(33, 150, 243, 1); border: 2px solid white; border-radius: 50%;">
-                        </div>
-                        <div class="legend-label">水分传感器</div>
-                    </div>
-                    <div class="legend-item">
-                        <div class="legend-color"
-                            style="background-color: rgba(244, 67, 54, 1); border: 2px solid white; border-radius: 50%;">
-                        </div>
-                        <div class="legend-label">温度传感器</div>
-                    </div>
-                    <div class="legend-item">
-                        <div class="legend-color"
-                            style="background-color: rgba(76, 175, 80, 1); border: 2px solid white; border-radius: 50%;">
-                        </div>
-                        <div class="legend-label">气体传感器</div>
-                    </div>
-                    <div class="legend-item">
-                        <div class="legend-color"
-                            style="background-color: rgba(255, 235, 59, 1); border: 2px solid white; border-radius: 50%;">
-                        </div>
-                        <div class="legend-label">光照传感器</div>
-                    </div>
-                    <div class="legend-item">
-                        <div class="legend-color"
-                            style="background-color: rgba(0, 188, 212, 1); border: 2px solid white; border-radius: 50%;">
-                        </div>
-                        <div class="legend-label">化学传感器</div>
-                    </div>
-                    <div class="legend-item">
-                        <div class="legend-color"
-                            style="background-color: rgba(255, 152, 0, 1); border: 2px solid white; border-radius: 50%;">
-                        </div>
-                        <div class="legend-label">环境传感器</div>
+                    <div class="legend-title">
+                        种植区域信息
+                        <br>
+                        <b style="color:#909399;font-size: 10px">上次更新时间:</b>
+                        <b style="color:#606266;font-size: 15px">{{ getCurrentDate() }}</b>
                     </div>
                 </div>
 
@@ -77,40 +42,172 @@
                     <div class="info-title">区域信息</div>
                     <div class="info-content">
                         <div class="info-item" v-for="area in areas" :key="'area-' + area.id">
-                            <div class="info-label">{{ area.info.split(' - ')[0] }}</div>
+                            <div class="info-row">
+                                <div class="info-label">{{ area.info.split(' - ')[0] }}</div>
+                                <div class="pest-indicator" v-if="hasPestIssue(area.id)" title="发现虫害">
+                                    <el-icon class="pest-icon">
+                                        <warning />
+                                    </el-icon>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
-            </div>
 
+                <!-- 种植区域列表 -->
+                <div class="area-list-container card-shadow">
+                    <div class="area-list">
+                        <div v-for="area in areas" :key="area.id" class="area-item"
+                            :class="{ 'area-item-selected': selectedAreaId === area.id }"
+                            @click="toggleAreaSelection(area.id)">
+                            <div class="area-header">
+                                <div class="area-indicator"></div>
+                                <div class="area-name">{{ area.info.split(' - ')[0] }}</div>
+                                <div class="area-toggle-icon">
+                                    <el-icon :class="{ 'rotated': selectedAreaId === area.id }">
+                                        <ArrowRight />
+                                    </el-icon>
+                                </div>
+                            </div>
+
+                            <!-- 传感器数据展开区域 -->
+                            <div v-if="selectedAreaId === area.id" class="sensor-data-container">
+                                <div class="sensor-content">
+                                    <!-- 水分传感器 -->
+                                    <div v-if="getWaterSensors().length > 0" class="sensor-section">
+                                        <div class="sensor-type-header">
+                                            <div class="legend-color"
+                                                style="background-color: rgba(33, 150, 243, 1); border: 2px solid white; border-radius: 50%;">
+                                            </div>
+                                            <div class="legend-label">水分传感器</div>
+                                        </div>
+                                        <div class="sensor-list">
+                                            <div class="sensor-item" v-for="sensor in getWaterSensors()"
+                                                :key="sensor.id">
+                                                <div class="sensor-name">{{ sensor.name }}</div>
+                                                <div class="sensor-value">{{ sensor.value }}</div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- 温度传感器 -->
+                                    <div v-if="getTemperatureSensors().length > 0" class="sensor-section">
+                                        <div class="sensor-type-header">
+                                            <div class="legend-color"
+                                                style="background-color: rgba(244, 67, 54, 1); border: 2px solid white; border-radius: 50%;">
+                                            </div>
+                                            <div class="legend-label">温度传感器</div>
+                                        </div>
+                                        <div class="sensor-list">
+                                            <div class="sensor-item" v-for="sensor in getTemperatureSensors()"
+                                                :key="sensor.id">
+                                                <div class="sensor-name">{{ sensor.name }}</div>
+                                                <div class="sensor-value">{{ sensor.value }}</div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- 气体传感器 -->
+                                    <div v-if="getGasSensors().length > 0" class="sensor-section">
+                                        <div class="sensor-type-header">
+                                            <div class="legend-color"
+                                                style="background-color: rgba(76, 175, 80, 1); border: 2px solid white; border-radius: 50%;">
+                                            </div>
+                                            <div class="legend-label">气体传感器</div>
+                                        </div>
+                                        <div class="sensor-list">
+                                            <div class="sensor-item" v-for="sensor in getGasSensors()"
+                                                :key="sensor.id">
+                                                <div class="sensor-name">{{ sensor.name }}</div>
+                                                <div class="sensor-value">{{ sensor.value }}</div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- 光照传感器 -->
+                                    <div v-if="getLightSensors().length > 0" class="sensor-section">
+                                        <div class="sensor-type-header">
+                                            <div class="legend-color"
+                                                style="background-color: rgba(255, 235, 59, 1); border: 2px solid white; border-radius: 50%;">
+                                            </div>
+                                            <div class="legend-label">光照传感器</div>
+                                        </div>
+                                        <div class="sensor-list">
+                                            <div class="sensor-item" v-for="sensor in getLightSensors()"
+                                                :key="sensor.id">
+                                                <div class="sensor-name">{{ sensor.name }}</div>
+                                                <div class="sensor-value">{{ sensor.value }}</div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- 化学传感器 -->
+                                    <div v-if="getChemicalSensors().length > 0" class="sensor-section">
+                                        <div class="sensor-type-header">
+                                            <div class="legend-color"
+                                                style="background-color: rgba(0, 188, 212, 1); border: 2px solid white; border-radius: 50%;">
+                                            </div>
+                                            <div class="legend-label">化学传感器</div>
+                                        </div>
+                                        <div class="sensor-list">
+                                            <div class="sensor-item" v-for="sensor in getChemicalSensors()"
+                                                :key="sensor.id">
+                                                <div class="sensor-name">{{ sensor.name }}</div>
+                                                <div class="sensor-value">{{ sensor.value }}</div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- 环境传感器 -->
+                                    <div v-if="getEnvironmentSensors().length > 0" class="sensor-section">
+                                        <div class="sensor-type-header">
+                                            <div class="legend-color"
+                                                style="background-color: rgba(255, 152, 0, 1); border: 2px solid white; border-radius: 50%;">
+                                            </div>
+                                            <div class="legend-label">环境传感器</div>
+                                        </div>
+                                        <div class="sensor-list">
+                                            <div class="sensor-item" v-for="sensor in getEnvironmentSensors()"
+                                                :key="sensor.id">
+                                                <div class="sensor-name">{{ sensor.name }}</div>
+                                                <div class="sensor-value">{{ sensor.value }}</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
             <div class="gis-map card-shadow">
-                <div class="image-container">
+                <div v-if="!selectedCity || !selectedFarm" class="map-placeholder">
+                    <div class="placeholder-content">
+                        <el-icon class="placeholder-icon">
+                            <location />
+                        </el-icon>
+                        <h3>请选择地级市和农场</h3>
+                        <p>选择地级市和农场后，将显示对应的GIS地图信息</p>
+                    </div>
+                </div>
+                <div v-else class="image-container">
                     <img :src="imageUrl" @click="handleImageClick" ref="imageRef" />
                     <div v-for="(area, index) in areas" :key="index" :style="getAreaStyle(area)"
                         @click.stop="showAreaInfo(area)" @mouseover="hoveredItem = { type: 'area', id: area.id }"
                         @mouseleave="hoveredItem = null" class="area-marker" v-show="showAreaLayer">
-                        <div v-if="isHovered('area', area.id)" class="tooltip">{{ area.info.split(' - ')[0] }}</div>
+                        <div v-if="isHovered('area', area.id)" class="tooltip">{{ area.info.split(' - ')[0] }}
+                        </div>
                     </div>
                     <div v-for="(point, index) in points" :key="index" :style="getPointStyle(point)"
                         @click.stop="showSensorInfo(point)" @mouseover="hoveredItem = { type: 'point', id: point.id }"
                         @mouseleave="hoveredItem = null" class="point-marker" v-show="showSensorLayer">
-                        <div v-if="isHovered('point', point.id)" class="tooltip">{{ point.info.split(' - ')[0] }}</div>
+                        <div v-if="isHovered('point', point.id)" class="tooltip">{{ point.info.split(' - ')[0]
+                            }}</div>
                     </div>
                 </div>
 
                 <div class="map-controls">
-                    <!-- <div class="coordinates card-shadow">
-                        <div class="coord-label">坐标:</div>
-                        <div class="coord-value">E: 120°15'32" N: 30°18'45"</div>
-                    </div> -->
-                    <div class="scale-bar card-shadow">
-                        <div class="scale-line"></div>
-                        <div class="scale-text">500米</div>
-                    </div>
-                    <div class="north-arrow card-shadow">
-                        <div class="arrow">↑</div>
-                        <div class="arrow-text">N</div>
-                    </div>
                     <div class="layer-control card-shadow">
                         <div class="layer-title">图层</div>
                         <div class="layer-item">
@@ -125,20 +222,180 @@
                     </div>
                 </div>
             </div>
-        </div>
 
-        <el-dialog v-model="dialogVisible" :title="dialogTitle">
-            <p>{{ dialogContent }}</p>
-        </el-dialog>
+
+            <el-dialog v-model="dialogVisible" :title="dialogTitle">
+                <p>{{ dialogContent }}</p>
+            </el-dialog>
+        </div>
     </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, reactive } from 'vue';
-import { ElDialog, ElButton, ElButtonGroup, ElIcon } from 'element-plus';
-import { Location, ZoomIn, ZoomOut, RefreshRight } from '@element-plus/icons-vue';
+import { ref, onMounted, onUnmounted, reactive, computed } from 'vue';
+import { ElDialog, ElButton, ElButtonGroup, ElIcon, ElSelect, ElOption } from 'element-plus';
+import { Location, ZoomIn, ZoomOut, RefreshRight, Warning, ArrowRight } from '@element-plus/icons-vue';
 
-const imageUrl = new URL('@/assets/base.png', import.meta.url).href
+// 类型定义
+interface Area {
+    id: number;
+    xPercent: number;
+    yPercent: number;
+    widthPercent: number;
+    heightPercent: number;
+    info: string;
+    color: string;
+}
+
+interface Point {
+    id: number;
+    xPercent: number;
+    yPercent: number;
+    info: string;
+    color: string;
+}
+
+interface Farm {
+    id: number;
+    name: string;
+}
+
+interface FarmData {
+    imageUrl: string;
+    areas: Area[];
+    points: Point[];
+}
+
+interface CityData {
+    farms: Farm[];
+    data: Record<number, FarmData>;
+}
+
+interface FarmConfigs {
+    [key: string]: CityData;
+}
+
+// 地级市和农场选择
+const selectedCity = ref('');
+const selectedFarm = ref<number>();
+
+// 地级市数据
+const cities = ref([{ code: 'puning', name: '普宁市' }, { code: 'xinfeng', name: '新丰县' }]);
+
+// 农场配置数据
+const farmConfigs = ref<FarmConfigs>({
+    puning: {
+        farms: [
+            { id: 1, name: '农场1' },
+            { id: 2, name: '农场2' },
+            { id: 3, name: '农场3' }
+        ],
+        data: {
+            1: {
+                imageUrl: new URL('@/assets/pn1.jpg', import.meta.url).href,
+                areas: [
+                    { id: 1, xPercent: 18, yPercent: 22, widthPercent: 18, heightPercent: 15, info: '一号番茄种植区 - 面积: 2.5公顷 - 种植品种: 粉果番茄 - 种植日期: 2024-03-15', color: 'rgba(76, 175, 80, 0.3)' },
+                    { id: 2, xPercent: 10, yPercent: 38, widthPercent: 20, heightPercent: 28, info: '二号番茄种植区 - 面积: 3.2公顷 - 种植品种: 黄果番茄 - 种植日期: 2024-04-02', color: 'rgba(76, 175, 80, 0.3)' },
+                ],
+                points: [
+                    { id: 1, xPercent: 25, yPercent: 30, info: '土壤湿度传感器 #S001 - 当前值: 65% - 电池: 90% - 上次维护: 2024-06-01', color: 'rgba(33, 150, 243, 1)' },
+                    { id: 2, xPercent: 20, yPercent: 35, info: '温度传感器 #T001 - 当前值: 31.5°C - 电池: 85% - 上次维护: 2024-06-02', color: 'rgba(244, 67, 54, 1)' },
+                    { id: 3, xPercent: 22, yPercent: 28, info: '光照传感器 #L001 - 当前值: 85000lux - 电池: 92% - 上次维护: 2024-06-03', color: 'rgba(255, 235, 59, 1)' },
+                    { id: 4, xPercent: 27, yPercent: 35, info: 'CO2浓度传感器 #C001 - 当前值: 420ppm - 电池: 78% - 上次维护: 2024-06-04', color: 'rgba(76, 175, 80, 1)' },
+                    { id: 5, xPercent: 30, yPercent: 29, info: '水位传感器 #W001 - 当前值: 1.5m - 电池: 95% - 上次维护: 2024-06-05', color: 'rgba(33, 150, 243, 1)' },
+                    { id: 6, xPercent: 12, yPercent: 45, info: '空气湿度传感器 #H001 - 当前值: 78% - 电池: 88% - 上次维护: 2024-06-06', color: 'rgba(156, 39, 176, 1)' },
+                    { id: 7, xPercent: 18, yPercent: 50, info: 'pH值传感器 #P001 - 当前值: 6.5 - 电池: 82% - 上次维护: 2024-06-07', color: 'rgba(0, 188, 212, 1)' },
+                    { id: 8, xPercent: 25, yPercent: 55, info: '风速传感器 #W002 - 当前值: 2.8m/s - 电池: 91% - 上次维护: 2024-06-08', color: 'rgba(255, 152, 0, 1)' },
+                    { id: 9, xPercent: 15, yPercent: 60, info: '土壤温度传感器 #ST001 - 当前值: 29.5°C - 电池: 87% - 上次维护: 2024-06-09', color: 'rgba(244, 67, 54, 1)' },
+                    { id: 10, xPercent: 20, yPercent: 65, info: '氮含量传感器 #N001 - 当前值: 50mg/kg - 电池: 79% - 上次维护: 2024-06-10', color: 'rgba(76, 175, 80, 1)' },
+                    { id: 11, xPercent: 28, yPercent: 48, info: '磷含量传感器 #P002 - 当前值: 35mg/kg - 电池: 83% - 上次维护: 2024-06-11', color: 'rgba(0, 188, 212, 1)' },
+                    { id: 12, xPercent: 22, yPercent: 58, info: '钾含量传感器 #K001 - 当前值: 130mg/kg - 电池: 88% - 上次维护: 2024-06-12', color: 'rgba(255, 152, 0, 1)' },
+                ]
+            },
+            2: {
+                imageUrl: new URL('@/assets/pn1.jpg', import.meta.url).href, // 暂时使用同一张图片
+                areas: [
+                    { id: 1, xPercent: 15, yPercent: 20, widthPercent: 25, heightPercent: 20, info: '普宁农场2-A区 - 面积: 3.8公顷 - 种植品种: 樱桃番茄 - 种植日期: 2024-02-20', color: 'rgba(76, 175, 80, 0.3)' },
+                    { id: 2, xPercent: 45, yPercent: 35, widthPercent: 22, heightPercent: 25, info: '普宁农场2-B区 - 面积: 4.1公顷 - 种植品种: 大果番茄 - 种植日期: 2024-03-10', color: 'rgba(76, 175, 80, 0.3)' },
+                ],
+                points: [
+                    { id: 1, xPercent: 20, yPercent: 25, info: '土壤湿度传感器 #S101 - 当前值: 38% - 电池: 88%', color: 'rgba(33, 150, 243, 1)' },
+                    { id: 2, xPercent: 30, yPercent: 30, info: '温度传感器 #T101 - 当前值: 26.2°C - 电池: 92%', color: 'rgba(244, 67, 54, 1)' },
+                    { id: 3, xPercent: 50, yPercent: 40, info: '光照传感器 #L101 - 当前值: 72000lux - 电池: 85%', color: 'rgba(255, 235, 59, 1)' },
+                    { id: 4, xPercent: 55, yPercent: 50, info: 'CO2浓度传感器 #C101 - 当前值: 420ppm - 电池: 90%', color: 'rgba(76, 175, 80, 1)' },
+                ]
+            },
+            3: {
+                imageUrl: new URL('@/assets/pn1.jpg', import.meta.url).href, // 暂时使用同一张图片
+                areas: [
+                    { id: 1, xPercent: 25, yPercent: 15, widthPercent: 30, heightPercent: 25, info: '普宁农场3-甲区 - 面积: 5.2公顷 - 种植品种: 有机番茄 - 种植日期: 2024-01-15', color: 'rgba(76, 175, 80, 0.3)' },
+                ],
+                points: [
+                    { id: 1, xPercent: 35, yPercent: 25, info: '土壤湿度传感器 #S201 - 当前值: 45% - 电池: 95%', color: 'rgba(33, 150, 243, 1)' },
+                    { id: 2, xPercent: 40, yPercent: 30, info: '温度传感器 #T201 - 当前值: 23.8°C - 电池: 87%', color: 'rgba(244, 67, 54, 1)' },
+                ]
+            }
+        }
+    },
+    xinfeng: {
+        farms: [
+            { id: 1, name: '农场1' },
+            { id: 2, name: '农场2' }
+        ],
+        data: {
+            1: {
+                imageUrl: new URL('@/assets/pn1.jpg', import.meta.url).href, // 暂时使用同一张图片
+                areas: [
+                    { id: 1, xPercent: 20, yPercent: 30, widthPercent: 20, heightPercent: 18, info: '新丰农场1-东区 - 面积: 2.8公顷 - 种植品种: 绿色番茄 - 种植日期: 2024-04-10', color: 'rgba(76, 175, 80, 0.3)' },
+                ],
+                points: [
+                    { id: 1, xPercent: 25, yPercent: 35, info: '土壤湿度传感器 #S301 - 当前值: 40% - 电池: 93%', color: 'rgba(33, 150, 243, 1)' },
+                    { id: 2, xPercent: 30, yPercent: 40, info: '温度传感器 #T301 - 当前值: 22.5°C - 电池: 89%', color: 'rgba(244, 67, 54, 1)' },
+                ]
+            },
+            2: {
+                imageUrl: new URL('@/assets/pn1.jpg', import.meta.url).href, // 暂时使用同一张图片
+                areas: [
+                    { id: 1, xPercent: 10, yPercent: 25, widthPercent: 25, heightPercent: 20, info: '新丰农场2-西区 - 面积: 3.5公顷 - 种植品种: 紫色番茄 - 种植日期: 2024-03-25', color: 'rgba(76, 175, 80, 0.3)' },
+                ],
+                points: [
+                    { id: 1, xPercent: 18, yPercent: 30, info: '土壤湿度传感器 #S401 - 当前值: 43% - 电池: 91%', color: 'rgba(33, 150, 243, 1)' },
+                ]
+            }
+        }
+    }
+});
+
+// 计算当前可选农场
+const currentFarms = computed(() => {
+    if (!selectedCity.value) return [];
+    return farmConfigs.value[selectedCity.value]?.farms || [];
+});
+
+// 当前显示的数据
+const imageUrl = ref('');
+const areas = ref<Area[]>([]);
+const points = ref<Point[]>([]);
+
+// 处理地级市选择变化
+const handleCityChange = () => {
+    selectedFarm.value = undefined; // 重置农场选择
+    areas.value = [];
+    points.value = [];
+    imageUrl.value = '';
+};
+
+// 处理农场选择变化
+const handleFarmChange = () => {
+    if (selectedCity.value && selectedFarm.value) {
+        const farmData = farmConfigs.value[selectedCity.value]?.data[selectedFarm.value];
+        if (farmData) {
+            imageUrl.value = farmData.imageUrl;
+            areas.value = farmData.areas;
+            points.value = farmData.points;
+        }
+    }
+};
 
 // 图片尺寸
 const imageSize = reactive({
@@ -146,27 +403,7 @@ const imageSize = reactive({
     height: 0
 });
 
-// 区域数据 - 使用相对坐标（百分比）
-const areas = ref([
-    { id: 1, xPercent: 18, yPercent: 26, widthPercent: 18, heightPercent: 15, info: '一号番茄种植区 - 面积: 2.5公顷 - 种植品种: 粉果番茄 - 种植日期: 2024-03-15', color: 'rgba(76, 175, 80, 0.3)' },
-    { id: 2, xPercent: 10, yPercent: 42, widthPercent: 20, heightPercent: 28, info: '二号番茄种植区 - 面积: 3.2公顷 - 种植品种: 黄果番茄 - 种植日期: 2024-04-02', color: 'rgba(76, 175, 80, 0.3)' },
-]);
 
-// 标记点数据 - 使用相对坐标（百分比）
-const points = ref([
-    { id: 1, xPercent: 25, yPercent: 30, info: '土壤湿度传感器 #S001 - 当前值: 42% - 电池: 90% - 上次维护: 2025-05-15', color: 'rgba(33, 150, 243, 1)' },
-    { id: 2, xPercent: 20, yPercent: 35, info: '温度传感器 #T001 - 当前值: 24.5°C - 电池: 85% - 上次维护: 2025-05-28', color: 'rgba(244, 67, 54, 1)' },
-    { id: 3, xPercent: 22, yPercent: 28, info: '光照传感器 #L001 - 当前值: 68000lux - 电池: 92% - 上次维护: 2025-05-05', color: 'rgba(255, 235, 59, 1)' },
-    { id: 4, xPercent: 27, yPercent: 35, info: 'CO2浓度传感器 #C001 - 当前值: 450ppm - 电池: 78% - 上次维护: 2025-05-12', color: 'rgba(76, 175, 80, 1)' },
-    { id: 5, xPercent: 30, yPercent: 29, info: '水位传感器 #W001 - 当前值: 1.2m - 电池: 95% - 上次维护: 2025-05-20', color: 'rgba(33, 150, 243, 1)' },
-    { id: 6, xPercent: 12, yPercent: 45, info: '空气湿度传感器 #H001 - 当前值: 65% - 电池: 88% - 上次维护: 2025-05-08', color: 'rgba(156, 39, 176, 1)' },
-    { id: 7, xPercent: 18, yPercent: 50, info: 'pH值传感器 #P001 - 当前值: 6.8 - 电池: 82% - 上次维护: 2025-05-30', color: 'rgba(0, 188, 212, 1)' },
-    { id: 8, xPercent: 25, yPercent: 55, info: '风速传感器 #W002 - 当前值: 3.2m/s - 电池: 91% - 上次维护: 2025-05-18', color: 'rgba(255, 152, 0, 1)' },
-    { id: 9, xPercent: 15, yPercent: 60, info: '土壤温度传感器 #ST001 - 当前值: 18.2°C - 电池: 87% - 上次维护: 2025-05-10', color: 'rgba(244, 67, 54, 1)' },
-    { id: 10, xPercent: 20, yPercent: 65, info: '氮含量传感器 #N001 - 当前值: 45mg/kg - 电池: 79% - 上次维护: 2025-05-03', color: 'rgba(76, 175, 80, 1)' },
-    { id: 11, xPercent: 28, yPercent: 48, info: '磷含量传感器 #P002 - 当前值: 32mg/kg - 电池: 83% - 上次维护: 2025-05-07', color: 'rgba(0, 188, 212, 1)' },
-    { id: 12, xPercent: 22, yPercent: 58, info: '钾含量传感器 #K001 - 当前值: 120mg/kg - 电池: 88% - 上次维护: 2025-05-14', color: 'rgba(255, 152, 0, 1)' },
-]);
 
 // 对话框相关
 const dialogVisible = ref(false);
@@ -233,7 +470,7 @@ const toggleSensorLayer = (event: Event) => {
 };
 
 // 获取区域样式
-const getAreaStyle = (area: any) => {
+const getAreaStyle = (area: Area) => {
     const isHovering = isHovered('area', area.id);
     return {
         position: 'absolute' as const,
@@ -254,9 +491,8 @@ const getAreaStyle = (area: any) => {
 };
 
 // 获取标记点样式
-const getPointStyle = (point: any) => {
+const getPointStyle = (point: Point) => {
     const isHovering = isHovered('point', point.id);
-    // 点的大小固定为12px，但位置使用百分比
     return {
         position: 'absolute' as const,
         left: `calc(${point.xPercent}% - 6px)`,
@@ -276,14 +512,14 @@ const getPointStyle = (point: any) => {
 };
 
 // 显示区域信息
-const showAreaInfo = (area: any) => {
+const showAreaInfo = (area: Area) => {
     dialogTitle.value = `区域 ${area.id} 信息`;
     dialogContent.value = area.info;
     dialogVisible.value = true;
 };
 
 // 显示传感器信息
-const showSensorInfo = (point: any) => {
+const showSensorInfo = (point: Point) => {
     dialogTitle.value = `传感器 ${point.id} 信息`;
     dialogContent.value = point.info;
     dialogVisible.value = true;
@@ -314,6 +550,110 @@ onMounted(() => {
 onUnmounted(() => {
     window.removeEventListener('resize', handleResize);
 });
+
+// 虫害数据（模拟数据）
+const pestIssues = ref(new Set([1])); // 区域1有虫害问题
+
+// 检查区域是否有虫害
+const hasPestIssue = (areaId: number) => {
+    return pestIssues.value.has(areaId);
+};
+
+// 获取当前日期（当天）
+const getCurrentDate = () => {
+    const today = new Date();
+    const year = today.getFullYear();
+    const month = String(today.getMonth() + 1).padStart(2, '0');
+    const day = String(today.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+};
+
+
+
+
+
+// 新增：选中的种植区域ID
+const selectedAreaId = ref<number | null>(null);
+
+// 新增：切换种植区域选择
+const toggleAreaSelection = (areaId: number) => {
+    selectedAreaId.value = selectedAreaId.value === areaId ? null : areaId;
+};
+
+// 新增：获取选中区域的传感器数据
+const getSelectedAreaSensors = () => {
+    if (!selectedAreaId.value) return [];
+
+    // 根据选中的区域ID获取该区域内的传感器点
+    // 这里简化处理，假设传感器点的ID与区域ID有某种关联
+    // 实际项目中可能需要更复杂的逻辑来确定哪些传感器属于哪个区域
+    const selectedArea = areas.value.find(area => area.id === selectedAreaId.value);
+    if (!selectedArea) return [];
+
+    // 获取该区域范围内的传感器点
+    return points.value.filter(point => {
+        // 简化判断：如果传感器点在区域范围内
+        return point.xPercent >= selectedArea.xPercent &&
+            point.xPercent <= selectedArea.xPercent + selectedArea.widthPercent &&
+            point.yPercent >= selectedArea.yPercent &&
+            point.yPercent <= selectedArea.yPercent + selectedArea.heightPercent;
+    });
+};
+
+// 修改传感器获取方法，只返回选中区域的传感器
+const getWaterSensors = () => {
+    const selectedSensors = getSelectedAreaSensors();
+    return selectedSensors.filter(point => point.info.includes('湿度')).map(point => ({
+        id: point.id,
+        name: point.info.split(' - ')[0],
+        value: point.info.split('当前值: ')[1]?.split(' -')[0] || 'N/A'
+    }));
+};
+
+const getTemperatureSensors = () => {
+    const selectedSensors = getSelectedAreaSensors();
+    return selectedSensors.filter(point => point.info.includes('温度')).map(point => ({
+        id: point.id,
+        name: point.info.split(' - ')[0],
+        value: point.info.split('当前值: ')[1]?.split(' -')[0] || 'N/A'
+    }));
+};
+
+const getGasSensors = () => {
+    const selectedSensors = getSelectedAreaSensors();
+    return selectedSensors.filter(point => point.info.includes('CO2')).map(point => ({
+        id: point.id,
+        name: point.info.split(' - ')[0],
+        value: point.info.split('当前值: ')[1]?.split(' -')[0] || 'N/A'
+    }));
+};
+
+const getLightSensors = () => {
+    const selectedSensors = getSelectedAreaSensors();
+    return selectedSensors.filter(point => point.info.includes('光照')).map(point => ({
+        id: point.id,
+        name: point.info.split(' - ')[0],
+        value: point.info.split('当前值: ')[1]?.split(' -')[0] || 'N/A'
+    }));
+};
+
+const getChemicalSensors = () => {
+    const selectedSensors = getSelectedAreaSensors();
+    return selectedSensors.filter(point => point.info.includes('pH') || point.info.includes('氮') || point.info.includes('磷') || point.info.includes('钾')).map(point => ({
+        id: point.id,
+        name: point.info.split(' - ')[0],
+        value: point.info.split('当前值: ')[1]?.split(' -')[0] || 'N/A'
+    }));
+};
+
+const getEnvironmentSensors = () => {
+    const selectedSensors = getSelectedAreaSensors();
+    return selectedSensors.filter(point => point.info.includes('风速') || point.info.includes('空气湿度')).map(point => ({
+        id: point.id,
+        name: point.info.split(' - ')[0],
+        value: point.info.split('当前值: ')[1]?.split(' -')[0] || 'N/A'
+    }));
+};
 </script>
 
 <style scoped>
@@ -321,11 +661,9 @@ onUnmounted(() => {
 .gis-page {
     display: flex;
     flex-direction: column;
-    height: calc(100vh - 120px);
-    max-height: 100vh;
+    min-height: calc(100vh - 120px);
     padding: 15px;
     background-color: #f5f7fa;
-    overflow: hidden;
 }
 
 /* 卡片阴影效果 */
@@ -360,13 +698,35 @@ onUnmounted(() => {
     font-size: 20px;
 }
 
+/* 选择器样式 */
+.gis-selectors {
+    display: flex;
+    gap: 20px;
+    align-items: center;
+}
+
+.selector-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.selector-group label {
+    font-size: 14px;
+    color: #606266;
+    white-space: nowrap;
+}
+
+.selector-group .el-select {
+    width: 120px;
+}
+
 /* 内容区域样式 */
 .gis-content {
     display: flex;
     flex: 1;
     gap: 15px;
-    height: 100%;
-    overflow: hidden;
+    min-height: 500px;
 }
 
 /* 侧边栏样式 */
@@ -375,40 +735,91 @@ onUnmounted(() => {
     display: flex;
     flex-direction: column;
     gap: 15px;
+    max-height: 90vh;
     overflow: hidden;
 }
 
 .gis-legend,
 .gis-info {
-    padding: 15px;
+    padding: 15px 15px 5px 15px;
     overflow: hidden;
+    position: relative;
 }
 
 .legend-title,
 .info-title {
     font-size: 16px;
     font-weight: bold;
-    margin-bottom: 15px;
+    /* margin-bottom: 15px; */
     padding-bottom: 8px;
     border-bottom: 1px solid #ebeef5;
     color: #303133;
 }
 
-.legend-item {
+/* 传感器区域样式 */
+.sensor-content {
+    padding: 15px;
+    background: white;
+    border-radius: 8px;
+}
+
+.sensor-section {
+    margin-bottom: 15px;
+}
+
+.sensor-type-header {
     display: flex;
     align-items: center;
-    margin-bottom: 10px;
+    margin-bottom: 8px;
+    padding-bottom: 5px;
+    border-bottom: 1px solid #f0f0f0;
 }
 
 .legend-color {
-    width: 20px;
-    height: 20px;
-    margin-right: 10px;
+    width: 16px;
+    height: 16px;
+    margin-right: 8px;
+    flex-shrink: 0;
 }
 
 .legend-label {
-    font-size: 14px;
+    font-size: 13px;
+    color: #303133;
+    font-weight: 500;
+}
+
+.sensor-list {
+    max-height: 120px;
+    overflow-y: auto;
+}
+
+.sensor-item {
+    padding: 4px 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #f8f9fa;
+}
+
+.sensor-item:last-child {
+    border-bottom: none;
+}
+
+.sensor-name {
+    font-size: 11px;
     color: #606266;
+    flex: 1;
+    margin-right: 8px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sensor-value {
+    font-size: 11px;
+    color: #409EFF;
+    font-weight: bold;
+    flex-shrink: 0;
 }
 
 .info-content {
@@ -421,9 +832,61 @@ onUnmounted(() => {
     border-bottom: 1px dashed #ebeef5;
 }
 
+.info-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
 .info-label {
     font-size: 14px;
     color: #606266;
+    flex: 1;
+}
+
+/* 虫害标记样式 */
+.pest-indicator {
+    display: flex;
+    align-items: center;
+    margin-left: 8px;
+}
+
+.pest-icon {
+    color: #f56c6c;
+    font-size: 16px;
+    animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+    0% {
+        opacity: 1;
+    }
+
+    50% {
+        opacity: 0.5;
+    }
+
+    100% {
+        opacity: 1;
+    }
+}
+
+/* 更新时间样式 */
+.update-time {
+    margin-top: 15px;
+    padding-top: 10px;
+    border-top: 1px solid #ebeef5;
+    font-size: 12px;
+}
+
+.update-label {
+    color: #909399;
+    margin-bottom: 4px;
+}
+
+.update-value {
+    color: #606266;
+    font-weight: bold;
 }
 
 /* 地图区域样式 */
@@ -434,20 +897,53 @@ onUnmounted(() => {
     display: flex;
     justify-content: center;
     align-items: center;
-    overflow: hidden;
+    min-height: 500px;
+}
+
+/* 地图占位符样式 */
+.map-placeholder {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    height: 100%;
+    min-height: 400px;
+}
+
+.placeholder-content {
+    text-align: center;
+    color: #909399;
+}
+
+.placeholder-icon {
+    font-size: 64px;
+    color: #C0C4CC;
+    margin-bottom: 16px;
+}
+
+.placeholder-content h3 {
+    margin: 0 0 8px 0;
+    font-size: 18px;
+    color: #606266;
+}
+
+.placeholder-content p {
+    margin: 0;
+    font-size: 14px;
+    color: #909399;
 }
 
 .image-container {
     position: relative;
     display: inline-block;
-    max-width: 100%;
-    max-height: 100%;
+    width: 100%;
+    height: 100%;
     overflow: hidden;
 }
 
 .image-container img {
-    max-width: 100%;
-    max-height: 100%;
+    width: 100%;
+    height: 100%;
     object-fit: contain;
 }
 
@@ -599,5 +1095,151 @@ onUnmounted(() => {
     font-size: 12px;
     color: #606266;
     cursor: pointer;
+}
+
+/* 种植区域列表样式 */
+.area-list-container {
+    margin-top: 15px;
+    padding: 0;
+    max-height: calc(100vh - 300px);
+    overflow-y: auto;
+}
+
+.area-list {
+    padding: 0;
+}
+
+.area-item {
+    border-bottom: 1px solid #f0f0f0;
+    transition: all 0.3s ease;
+    cursor: pointer;
+}
+
+.area-item:last-child {
+    border-bottom: none;
+}
+
+.area-item:hover {
+    background-color: #f8f9fa;
+}
+
+.area-item-selected {
+    background-color: #e3f2fd;
+    border-left: 4px solid #2196f3;
+}
+
+.area-header {
+    display: flex;
+    align-items: center;
+    padding: 12px 16px;
+    gap: 12px;
+}
+
+.area-indicator {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: #4caf50;
+    flex-shrink: 0;
+}
+
+.area-name {
+    flex: 1;
+    font-size: 14px;
+    font-weight: 500;
+    color: #333;
+    line-height: 1.4;
+}
+
+.area-toggle-icon {
+    transition: transform 0.3s ease;
+    color: #666;
+}
+
+.area-toggle-icon .rotated {
+    transform: rotate(90deg);
+}
+
+.sensor-data-container {
+    border-top: 1px solid #e0e0e0;
+    background-color: #fafafa;
+    animation: slideDown 0.3s ease;
+}
+
+@keyframes slideDown {
+    from {
+        max-height: 0;
+        opacity: 0;
+    }
+
+    to {
+        max-height: 400px;
+        opacity: 1;
+    }
+}
+
+/* 调整传感器容器在新布局中的样式 */
+.sensor-data-container .sensor-content {
+    padding: 8px;
+    background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+    border-radius: 6px;
+    margin: 8px;
+    max-height: 400px;
+    overflow-y: auto;
+}
+
+.sensor-data-container .sensor-section {
+    margin-bottom: 12px;
+    background: rgba(255, 255, 255, 0.9);
+    border-radius: 6px;
+    padding: 8px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.sensor-data-container .sensor-type-header {
+    display: flex;
+    align-items: center;
+    margin-bottom: 6px;
+    gap: 8px;
+}
+
+.sensor-data-container .legend-color {
+    width: 12px;
+    height: 12px;
+    flex-shrink: 0;
+}
+
+.sensor-data-container .legend-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: #333;
+}
+
+.sensor-data-container .sensor-list {
+    max-height: 80px;
+    overflow-y: auto;
+}
+
+.sensor-data-container .sensor-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 4px 8px;
+    margin-bottom: 2px;
+    background: rgba(255, 255, 255, 0.7);
+    border-radius: 4px;
+    font-size: 11px;
+}
+
+.sensor-data-container .sensor-name {
+    flex: 1;
+    color: #555;
+    font-weight: 500;
+}
+
+.sensor-data-container .sensor-value {
+    color: #2196f3;
+    font-weight: 600;
+    white-space: nowrap;
 }
 </style>

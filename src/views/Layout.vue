@@ -1,14 +1,14 @@
 <template>
     <el-container class="layout-container">
-        <el-aside width="240px" class="aside">
+        <el-aside :width="isCollapse ? '0px' : '240px'" class="aside" :class="{ 'collapsed': isCollapse }">
             <div class="logo">
                 <img src="../assets/logo.jpg" alt="logo" class="logo-img" />
-                <span class="logo-text">智慧农业监控</span>
+                <span class="logo-text">空地一体化智慧农业 监控系统</span>
             </div>
             <el-menu :default-active="route.path" class="menu" router :collapse="isCollapse">
                 <el-menu-item index="/">
                     <el-icon>
-                        <Monitor />
+                        <Location />
                     </el-icon>
                     <template #title>实时监控</template>
                 </el-menu-item>
@@ -30,11 +30,11 @@
                     </el-icon>
                     <template #title>图片检测</template>
                 </el-menu-item>
-                <el-menu-item index="/gis">
+                <el-menu-item index="/ctrl">
                     <el-icon>
-                        <Location />
+                        <Monitor />
                     </el-icon>
-                    <template #title>GIS地图</template>
+                    <template #title>遥感控制</template>
                 </el-menu-item>
             </el-menu>
         </el-aside>
@@ -139,6 +139,12 @@ const handleCommand = (command: string) => {
     width: 190px;
 }
 
+.aside.collapsed {
+    width: 0 !important;
+    min-width: 0 !important;
+    max-width: 0 !important;
+}
+
 .logo {
     height: 60px;
     display: flex;
@@ -156,8 +162,19 @@ const handleCommand = (command: string) => {
 
 .logo-text {
     font-size: 18px;
-    font-weight: 600;
-    white-space: nowrap;
+    /* 稍微减小字体大小 */
+    font-weight: bold;
+    text-align: center;
+    color: #ffffff;
+    margin-left: 10px;
+    white-space: normal;
+    /* 允许文本换行 */
+    word-break: break-all;
+    /* 强制在任意字符处换行 */
+    width: calc(100% - 60px);
+    /* 调整宽度以适应换行，减去logo图片和margin的宽度 */
+    line-height: 1.2;
+    /* 调整行高 */
 }
 
 .menu {

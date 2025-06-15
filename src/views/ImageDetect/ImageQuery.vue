@@ -2,11 +2,23 @@
     <!-- 图片查询功能 -->
     <el-card class="query-card" :body-style="{ padding: '15px' }">
         <div class="query-container">
-            <!-- 添加时间选择器 -->
+            <!-- 添加花期选择器和时间选择器 -->
             <div class="query-form">
+                <!-- 花期选择器 -->
+                <el-select v-model="selectedFlowerPeriod" style="max-width: 20%;" placeholder="请选择花期"
+                    :disabled="!isFarmAreaSelected" @change="handleFlowerPeriodChange">
+                    <el-option label="全年" :value="'all'" />
+                    <el-option label="萌芽期" :value="'budding'" />
+                    <el-option label="开花期" :value="'flowering'" />
+                    <el-option label="结果期" :value="'fruiting'" />
+                    <el-option label="成熟期" :value="'ripening'" />
+                    <el-option label="休眠期" :value="'dormancy'" />
+                </el-select>
+
                 <el-date-picker v-model="dateRange" type="datetimerange" range-separator="至" start-placeholder="开始时间"
                     end-placeholder="结束时间" format="YYYY-MM-DD HH:mm:ss" value-format="YYYY-MM-DDTHH:mm:ss"
-                    :disabled="!isFarmAreaSelected" :clearable="false" @change="handleDateChange" />
+                    :disabled="!isFarmAreaSelected" :clearable="false" @change="handleDateChange"
+                    :disabled-date="disabledDate" />
                 <!-- 添加虫害类型选择器 -->
                 <el-select v-model="pestType" style="max-width: 20%;" placeholder="请选择虫害类型"
                     :disabled="!isFarmAreaSelected" @change="handlePestTypeChange">
@@ -55,9 +67,113 @@ const hasQueried = ref(false)
 const imageGroups = ref<any[]>([])
 const dateRange = ref<[string, string]>(['', ''])
 const pestType = ref<number>(0) // 默认为全部
+const selectedFlowerPeriod = ref<string>('all') // 默认为全年
+
+// 花期时间范围定义
+const flowerPeriods = {
+    all: { start: null, end: null, label: '全年' },
+    budding: { start: '03-01', end: '04-30', label: '萌芽期' }, // 3月-4月
+    flowering: { start: '05-01', end: '06-30', label: '开花期' }, // 5月-6月
+    fruiting: { start: '07-01', end: '08-31', label: '结果期' }, // 7月-8月
+    ripening: { start: '09-01', end: '10-31', label: '成熟期' }, // 9月-10月
+    dormancy: { start: '11-01', end: '02-28', label: '休眠期' } // 11月-2月
+}
 
 // 计算属性：判断是否已选择农场和区域
 const isFarmAreaSelected = computed(() => !!props.farm && !!props.area);
+
+// 禁用日期函数
+const disabledDate = (time: Date) => {
+    if (selectedFlowerPeriod.value === 'all') {
+        return false; // 全年不禁用任何日期
+    }
+
+    const period = flowerPeriods[selectedFlowerPeriod.value as keyof typeof flowerPeriods];
+    if (!period.start || !period.end) {
+        return false;
+    }
+
+    const currentYear = new Date().getFullYear();
+    const timeMonth = time.getMonth() + 1;
+    const timeDay = time.getDate();
+
+    // 处理跨年的情况（如休眠期：11月-2月）
+    if (selectedFlowerPeriod.value === 'dormancy') {
+        const startMonth = 11;
+        const endMonth = 2;
+        return !(timeMonth >= startMonth || timeMonth <= endMonth);
+    }
+
+    // 其他花期的处理
+    const [startMonth, startDay] = period.start.split('-').map(Number);
+    const [endMonth, endDay] = period.end.split('-').map(Number);
+
+    const startDate = new Date(currentYear, startMonth - 1, startDay);
+    const endDate = new Date(currentYear, endMonth - 1, endDay);
+
+    return time < startDate || time > endDate;
+};
+
+// 处理花期变化
+const handleFlowerPeriodChange = () => {
+    // 当花期变化时，重新设置时间范围
+    setDateRangeForPeriod();
+    if (isFarmAreaSelected.value) {
+        handleQuery();
+    }
+};
+
+// 根据花期设置时间范围
+const setDateRangeForPeriod = () => {
+    if (selectedFlowerPeriod.value === 'all') {
+        setTodayDateRange();
+        return;
+    }
+
+    const period = flowerPeriods[selectedFlowerPeriod.value as keyof typeof flowerPeriods];
+    if (!period.start || !period.end) {
+        setTodayDateRange();
+        return;
+    }
+
+    const currentYear = new Date().getFullYear();
+
+    // 处理跨年的情况（如休眠期：11月-2月）
+    if (selectedFlowerPeriod.value === 'dormancy') {
+        const startDate = new Date(currentYear - 1, 10, 1); // 去年11月1日
+        const endDate = new Date(currentYear, 1, 28, 23, 59, 59); // 今年2月28日
+
+        dateRange.value = [
+            formatDateForPicker(startDate),
+            formatDateForPicker(endDate)
+        ];
+        return;
+    }
+
+    // 其他花期的处理
+    const [startMonth, startDay] = period.start.split('-').map(Number);
+    const [endMonth, endDay] = period.end.split('-').map(Number);
+
+    const startDate = new Date(currentYear, startMonth - 1, startDay, 0, 0, 0);
+    const endDate = new Date(currentYear, endMonth - 1, endDay, 23, 59, 59);
+
+    dateRange.value = [
+        formatDateForPicker(startDate),
+        formatDateForPicker(endDate)
+    ];
+};
+
+// 格式化日期为选择器需要的格式
+const formatDateForPicker = (date: Date) => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    const hours = String(date.getHours()).padStart(2, '0');
+    const minutes = String(date.getMinutes()).padStart(2, '0');
+    const seconds = String(date.getSeconds()).padStart(2, '0');
+
+    return `${year}-${month}-${day}T${hours}:${minutes}:${seconds}`;
+};
 
 // 处理虫害类型变化
 const handlePestTypeChange = () => {
@@ -82,21 +198,9 @@ const setTodayDateRange = () => {
     const endOfDay = new Date(today);
     endOfDay.setHours(23, 59, 59, 999);
 
-    // 格式化为 YYYY-MM-DD HH:mm:ss
-    const formatDate = (date: Date) => {
-        const year = date.getFullYear();
-        const month = String(date.getMonth() + 1).padStart(2, '0');
-        const day = String(date.getDate()).padStart(2, '0');
-        const hours = String(date.getHours()).padStart(2, '0');
-        const minutes = String(date.getMinutes()).padStart(2, '0');
-        const seconds = String(date.getSeconds()).padStart(2, '0');
-
-        return `${year}-${month}-${day}T${hours}:${minutes}:${seconds}`;
-    };
-
     dateRange.value = [
-        formatDate(startOfDay),
-        formatDate(endOfDay)
+        formatDateForPicker(startOfDay),
+        formatDateForPicker(endOfDay)
     ];
 };
 
@@ -115,7 +219,6 @@ const hasPest = (group: any[]) => {
 }
 
 // 查询图片
-// 查询图片
 const handleQuery = async () => {
     if (!isFarmAreaSelected.value) {
         ElMessage.warning('请先选择农场和区域');
@@ -125,7 +228,7 @@ const handleQuery = async () => {
     querying.value = true
     hasQueried.value = true
     try {
-        console.log(`查询图片: farm=${props.farm}, area=${props.area}, type=${pestType.value}, startTime=${dateRange.value[0]}, endTime=${dateRange.value[1]}`);
+        console.log(`查询图片: farm=${props.farm}, area=${props.area}, type=${pestType.value}, startTime=${dateRange.value[0]}, endTime=${dateRange.value[1]}, flowerPeriod=${selectedFlowerPeriod.value}`);
         const res = await fetchAllImages({
             farm: props.farm,
             area: props.area,
@@ -151,9 +254,9 @@ watch(() => [props.farm, props.area], () => {
     hasQueried.value = false
 }, { deep: true })
 
-// 组件挂载时设置默认时间范围为当天
+// 组件挂载时设置默认时间范围
 onMounted(() => {
-    setTodayDateRange();
+    setDateRangeForPeriod();
 });
 
 </script>

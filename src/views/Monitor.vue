@@ -4,19 +4,16 @@
             <!-- 左侧：实时数据展示 -->
             <el-col :span="16">
                 <div class="left-panel">
-                    <!-- <el-card class="panel-header-card compact-card">
-                        <template #header>
-                            <div class="card-header">
-                                <span>实时传感器数据</span>
-                                <el-tag size="small" type="success" effect="dark">
-                                    自动刷新中
-                                </el-tag>
-                            </div>
-                        </template>
-</el-card> -->
-
                     <!-- 实时传感器数据卡片 -->
-                    <el-row :gutter="6">
+                    <el-empty v-if="hasError" description="获取数据失败" :image-size="100">
+                        <el-button type="primary" @click="fetchSensorData">重试</el-button>
+                    </el-empty>
+
+                    <el-empty v-else-if="!loading && Object.keys(sensorData).length === 0" description="暂无传感器数据"
+                        :image-size="100">
+                    </el-empty>
+
+                    <el-row v-else :gutter="6">
                         <el-col :xs="24" :sm="12" :md="12" :lg="8" v-for="(data, sensorName) in sensorData"
                             :key="sensorName">
                             <el-card class="sensor-card compact-card"
@@ -39,24 +36,28 @@
                                             </el-icon>
                                             加载数据中...
                                         </div>
-                                        <div v-else class="environment-data-row">
+                                        <div v-else-if="data && data.length > 0" class="environment-data-row">
                                             <div v-for="item in data" :key="item.paramName" class="data-item">
-                                                <el-statistic :title="item.paramName" :value="item.value">
+                                                <el-statistic :title="item.paramName" :value="item.value || 0">
                                                     <template #suffix>
                                                         <span class="unit">{{ item.paramSign }}</span>
                                                     </template>
                                                 </el-statistic>
                                             </div>
                                         </div>
+                                        <el-empty v-else description="暂无数据" :image-size="50"></el-empty>
                                     </template>
                                     <template v-else>
-                                        <div v-for="item in data" :key="item.paramName" class="data-item">
-                                            <el-statistic :title="item.paramName" :value="item.value">
-                                                <template #suffix>
-                                                    <span class="unit">{{ item.paramSign }}</span>
-                                                </template>
-                                            </el-statistic>
+                                        <div v-if="data && data.length > 0">
+                                            <div v-for="item in data" :key="item.paramName" class="data-item">
+                                                <el-statistic :title="item.paramName" :value="item.value || 0">
+                                                    <template #suffix>
+                                                        <span class="unit">{{ item.paramSign }}</span>
+                                                    </template>
+                                                </el-statistic>
+                                            </div>
                                         </div>
+                                        <el-empty v-else description="暂无数据" :image-size="50"></el-empty>
                                     </template>
                                 </div>
                             </el-card>
@@ -68,11 +69,6 @@
             <!-- 右侧：历史数据 -->
             <el-col :span="8">
                 <div class="right-panel">
-                    <!-- 右上：近一个月数据滚动展示 -->
-                    <!-- <div class="monthly-panel">
-                        <monthly-data-view :key="userStore.userInfo?.areaId" />
-                    </div> -->
-
                     <!-- 右下：历史数据查询 -->
                     <div class="history-panel">
                         <history-data-query :key="userStore.userInfo?.areaId" />
@@ -89,7 +85,6 @@ import { Loading } from '@element-plus/icons-vue'
 import { useUserStore } from '../stores/user'
 import * as echarts from 'echarts'
 import request from '../utils/request'
-// import MonthlyDataView from '../components/MonthlyDataView.vue'
 import HistoryDataQuery from '../components/HistoryDataQuery.vue'
 
 interface SensorData {
@@ -104,6 +99,7 @@ interface SensorData {
 }
 
 const loading = ref(true)
+const hasError = ref(false)
 const userStore = useUserStore()
 const sensorData = ref<Record<string, SensorData[]>>({})
 let timer: number | null = null
@@ -119,16 +115,19 @@ watch(
 
 const fetchSensorData = async () => {
     loading.value = true
+    hasError.value = false
     try {
         const params = {
             areaId: userStore.userInfo?.areaId
         }
         const result = await request.get('/sensor/realtime', { params })
-        sensorData.value = result.data
+        sensorData.value = result.data || {}
         loading.value = false
     } catch (error) {
         // 错误已在请求拦截器中处理
         loading.value = false
+        hasError.value = true
+        sensorData.value = {}
     }
 }
 
@@ -138,9 +137,8 @@ const isEnvironmentSensor = (sensorName: string) => {
 }
 
 const getLastUpdateTime = (data: SensorData[]) => {
-    if (!data.length) return ''
+    if (!data || !data.length) return ''
     else return data[0].updatedAt
-    // return new Date(data[0].updatedAt).toLocaleTimeString()
 }
 
 
