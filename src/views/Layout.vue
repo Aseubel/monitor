@@ -12,18 +12,6 @@
                     </el-icon>
                     <template #title>实时监控</template>
                 </el-menu-item>
-                <el-menu-item index="/alerts">
-                    <el-icon>
-                        <WarningFilled />
-                    </el-icon>
-                    <template #title>预警通知</template>
-                </el-menu-item>
-                <el-menu-item v-if="userStore.userInfo?.admin" index="/users">
-                    <el-icon>
-                        <User />
-                    </el-icon>
-                    <template #title>用户管理</template>
-                </el-menu-item>
                 <el-menu-item index="/imagedetect">
                     <el-icon>
                         <UploadFilled />
@@ -35,6 +23,18 @@
                         <Monitor />
                     </el-icon>
                     <template #title>遥感控制</template>
+                </el-menu-item>
+                <el-menu-item index="/alerts">
+                    <el-icon>
+                        <WarningFilled />
+                    </el-icon>
+                    <template #title>预警通知</template>
+                </el-menu-item>
+                <el-menu-item v-if="userStore.userInfo?.admin" index="/users">
+                    <el-icon>
+                        <User />
+                    </el-icon>
+                    <template #title>用户管理</template>
                 </el-menu-item>
             </el-menu>
         </el-aside>

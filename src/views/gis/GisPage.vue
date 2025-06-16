@@ -44,7 +44,7 @@
                         <div class="info-item" v-for="area in areas" :key="'area-' + area.id">
                             <div class="info-row">
                                 <div class="info-label">{{ area.info.split(' - ')[0] }}</div>
-                                <div class="pest-indicator" v-if="hasPestIssue(area.id)" title="发现虫害">
+                                <div class="pest-indicator" v-if="hasPestIssue(area.id)" title="发现虫害" @click="showPestInfo(area.id)">
                                     <el-icon class="pest-icon">
                                         <warning />
                                     </el-icon>
@@ -116,8 +116,7 @@
                                             <div class="legend-label">气体传感器</div>
                                         </div>
                                         <div class="sensor-list">
-                                            <div class="sensor-item" v-for="sensor in getGasSensors()"
-                                                :key="sensor.id">
+                                            <div class="sensor-item" v-for="sensor in getGasSensors()" :key="sensor.id">
                                                 <div class="sensor-name">{{ sensor.name }}</div>
                                                 <div class="sensor-value">{{ sensor.value }}</div>
                                             </div>
@@ -203,7 +202,7 @@
                         @click.stop="showSensorInfo(point)" @mouseover="hoveredItem = { type: 'point', id: point.id }"
                         @mouseleave="hoveredItem = null" class="point-marker" v-show="showSensorLayer">
                         <div v-if="isHovered('point', point.id)" class="tooltip">{{ point.info.split(' - ')[0]
-                            }}</div>
+                        }}</div>
                     </div>
                 </div>
 
@@ -226,6 +225,34 @@
 
             <el-dialog v-model="dialogVisible" :title="dialogTitle">
                 <p>{{ dialogContent }}</p>
+            </el-dialog>
+
+            <!-- 虫害信息弹窗 -->
+            <el-dialog v-model="pestDialogVisible" title="虫害检测信息" width="600px">
+                <div class="pest-dialog-content">
+                    <div class="pest-image-container">
+                        <img :src="pestImageUrl" alt="虫害图片" class="pest-image" />
+                    </div>
+                    <div class="pest-info">
+                        <h3>细菌性叶斑病 (Bacterial Leaf Spot)</h3>
+                        <div class="pest-description">
+                            <p><strong>病害特征：</strong></p>
+                            <ul>
+                                <li>叶片上出现水浸状小斑点，逐渐扩大成褐色或黑褐色病斑</li>
+                                <li>病斑周围常有黄色晕圈，严重时叶片枯萎脱落</li>
+                                <li>高温高湿环境下发病严重，传播迅速</li>
+                            </ul>
+                            <p><strong>防治建议：</strong></p>
+                            <ul>
+                                <li>及时清除病叶，减少病原菌传播</li>
+                                <li>控制田间湿度，改善通风条件</li>
+                                <li>喷施铜制剂或抗生素类杀菌剂</li>
+                                <li>加强田间管理，避免机械损伤</li>
+                            </ul>
+                            <p><strong>检测时间：</strong>{{ getCurrentDate() }}</p>
+                        </div>
+                    </div>
+                </div>
             </el-dialog>
         </div>
     </div>
@@ -559,6 +586,17 @@ const hasPestIssue = (areaId: number) => {
     return pestIssues.value.has(areaId);
 };
 
+// 虫害弹窗相关
+const pestDialogVisible = ref(false);
+const pestImageUrl = ref(new URL('@/assets/bad.png', import.meta.url).href);
+
+// 显示虫害信息
+const showPestInfo = (areaId: number) => {
+    if (hasPestIssue(areaId)) {
+        pestDialogVisible.value = true;
+    }
+};
+
 // 获取当前日期（当天）
 const getCurrentDate = () => {
     const today = new Date();
@@ -734,7 +772,7 @@ const getEnvironmentSensors = () => {
     width: 220px;
     display: flex;
     flex-direction: column;
-    gap: 15px;
+    gap: 10px;
     max-height: 90vh;
     overflow: hidden;
 }
@@ -848,13 +886,86 @@ const getEnvironmentSensors = () => {
 .pest-indicator {
     display: flex;
     align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    background-color: #ff4444;
+    border-radius: 50%;
     margin-left: 8px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.pest-indicator:hover {
+    background-color: #ff6666;
+    transform: scale(1.1);
 }
 
 .pest-icon {
-    color: #f56c6c;
-    font-size: 16px;
-    animation: pulse 2s infinite;
+    color: white;
+    font-size: 12px;
+}
+
+/* 虫害弹窗样式 */
+.pest-dialog-content {
+    display: flex;
+    gap: 20px;
+    align-items: flex-start;
+}
+
+.pest-image-container {
+    flex: 0 0 250px;
+}
+
+.pest-image {
+    width: 100%;
+    height: auto;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.pest-info {
+    flex: 1;
+}
+
+.pest-info h3 {
+    color: #333;
+    margin-bottom: 15px;
+    font-size: 18px;
+}
+
+.pest-description {
+    line-height: 1.6;
+}
+
+.pest-description p {
+    margin-bottom: 10px;
+    color: #666;
+}
+
+.pest-description ul {
+    margin: 8px 0 15px 20px;
+    color: #555;
+}
+
+.pest-description li {
+    margin-bottom: 5px;
+}
+
+.pest-description strong {
+    color: #333;
+    font-weight: 600;
+}
+
+@media (max-width: 768px) {
+    .pest-dialog-content {
+        flex-direction: column;
+    }
+    
+    .pest-image-container {
+        flex: none;
+        width: 100%;
+    }
 }
 
 @keyframes pulse {
