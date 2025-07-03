@@ -44,7 +44,8 @@
                         <div class="info-item" v-for="area in areas" :key="'area-' + area.id">
                             <div class="info-row">
                                 <div class="info-label">{{ area.info.split(' - ')[0] }}</div>
-                                <div class="pest-indicator" v-if="hasPestIssue(area.id)" title="发现虫害" @click="showPestInfo(area.id)">
+                                <div class="pest-indicator" v-if="hasPestIssue(area.id)" title="发现虫害"
+                                    @click="showPestInfo(area.id)">
                                     <el-icon class="pest-icon">
                                         <warning />
                                     </el-icon>
@@ -202,7 +203,7 @@
                         @click.stop="showSensorInfo(point)" @mouseover="hoveredItem = { type: 'point', id: point.id }"
                         @mouseleave="hoveredItem = null" class="point-marker" v-show="showSensorLayer">
                         <div v-if="isHovered('point', point.id)" class="tooltip">{{ point.info.split(' - ')[0]
-                        }}</div>
+                            }}</div>
                     </div>
                 </div>
 
@@ -259,9 +260,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, reactive, computed } from 'vue';
+import { ref, onMounted, onUnmounted, reactive, computed, watch } from 'vue';
 import { ElDialog, ElButton, ElButtonGroup, ElIcon, ElSelect, ElOption } from 'element-plus';
 import { Location, ZoomIn, ZoomOut, RefreshRight, Warning, ArrowRight } from '@element-plus/icons-vue';
+import { fetchSensorData, AREA_IDS } from '@/services/sensor';
+import type { SensorData } from '@/services/sensor';
 
 // 类型定义
 interface Area {
@@ -571,11 +574,31 @@ onMounted(() => {
 
     // 添加窗口大小变化的监听
     window.addEventListener('resize', handleResize);
+    
+    // 加载实时传感器数据
+    loadRealTimeSensorData();
 });
 
 // 组件卸载时移除事件监听
 onUnmounted(() => {
     window.removeEventListener('resize', handleResize);
+});
+
+// 监听选中城市变化，重新加载传感器数据
+watch(selectedCity, () => {
+    if (selectedCity.value) {
+        loadRealTimeSensorData();
+    }
+});
+
+// 新增：选中的种植区域ID
+const selectedAreaId = ref<number | null>(null);
+
+// 监听选中区域变化，重新加载传感器数据
+watch(selectedAreaId, () => {
+    if (selectedAreaId.value) {
+        loadRealTimeSensorData();
+    }
 });
 
 // 虫害数据（模拟数据）
@@ -606,12 +629,31 @@ const getCurrentDate = () => {
     return `${year}-${month}-${day}`;
 };
 
+// 实时传感器数据状态
+const realTimeSensorData = ref<Record<string, SensorData[]>>({});
+const sensorDataLoading = ref(false);
+const sensorDataError = ref(false);
 
-
-
-
-// 新增：选中的种植区域ID
-const selectedAreaId = ref<number | null>(null);
+// 获取实时传感器数据
+const loadRealTimeSensorData = async () => {
+    if (!selectedCity.value) return;
+    
+    sensorDataLoading.value = true;
+    sensorDataError.value = false;
+    
+    try {
+        // 根据选中的城市确定areaId
+        const areaId = selectedCity.value === 'puning' ? AREA_IDS.PUNING : AREA_IDS.XINFENG;
+        const data = await fetchSensorData(areaId);
+        realTimeSensorData.value = data;
+    } catch (error) {
+        console.error('获取实时传感器数据失败:', error);
+        sensorDataError.value = true;
+        realTimeSensorData.value = {};
+    } finally {
+        sensorDataLoading.value = false;
+    }
+};
 
 // 新增：切换种植区域选择
 const toggleAreaSelection = (areaId: number) => {
@@ -638,59 +680,157 @@ const getSelectedAreaSensors = () => {
     });
 };
 
-// 修改传感器获取方法，只返回选中区域的传感器
+// 修改传感器获取方法，使用真实API数据
 const getWaterSensors = () => {
-    const selectedSensors = getSelectedAreaSensors();
-    return selectedSensors.filter(point => point.info.includes('湿度')).map(point => ({
-        id: point.id,
-        name: point.info.split(' - ')[0],
-        value: point.info.split('当前值: ')[1]?.split(' -')[0] || 'N/A'
-    }));
+    if (!selectedAreaId.value || Object.keys(realTimeSensorData.value).length === 0) {
+        // 如果没有选中区域或没有实时数据，回退到静态数据
+        const selectedSensors = getSelectedAreaSensors();
+        return selectedSensors.filter(point => point.info.includes('湿度')).map(point => ({
+            id: point.id,
+            name: point.info.split(' - ')[0],
+            value: point.info.split('当前值: ')[1]?.split(' -')[0] || 'N/A'
+        }));
+    }
+    
+    // 使用实时数据
+    const result: Array<{id: number, name: string, value: string}> = [];
+    Object.entries(realTimeSensorData.value).forEach(([sensorName, sensorDataArray]) => {
+        sensorDataArray.forEach(data => {
+            if (data.paramName.includes('湿度') || data.paramName.includes('水分')) {
+                result.push({
+                    id: data.sensorId || Math.random(),
+                    name: data.sensorName,
+                    value: `${data.value}${data.paramSign}`
+                });
+            }
+        });
+    });
+    return result;
 };
 
 const getTemperatureSensors = () => {
-    const selectedSensors = getSelectedAreaSensors();
-    return selectedSensors.filter(point => point.info.includes('温度')).map(point => ({
-        id: point.id,
-        name: point.info.split(' - ')[0],
-        value: point.info.split('当前值: ')[1]?.split(' -')[0] || 'N/A'
-    }));
+    if (!selectedAreaId.value || Object.keys(realTimeSensorData.value).length === 0) {
+        const selectedSensors = getSelectedAreaSensors();
+        return selectedSensors.filter(point => point.info.includes('温度')).map(point => ({
+            id: point.id,
+            name: point.info.split(' - ')[0],
+            value: point.info.split('当前值: ')[1]?.split(' -')[0] || 'N/A'
+        }));
+    }
+    
+    const result: Array<{id: number, name: string, value: string}> = [];
+    Object.entries(realTimeSensorData.value).forEach(([sensorName, sensorDataArray]) => {
+        sensorDataArray.forEach(data => {
+            if (data.paramName.includes('温度')) {
+                result.push({
+                    id: data.sensorId || Math.random(),
+                    name: data.sensorName,
+                    value: `${data.value}${data.paramSign}`
+                });
+            }
+        });
+    });
+    return result;
 };
 
 const getGasSensors = () => {
-    const selectedSensors = getSelectedAreaSensors();
-    return selectedSensors.filter(point => point.info.includes('CO2')).map(point => ({
-        id: point.id,
-        name: point.info.split(' - ')[0],
-        value: point.info.split('当前值: ')[1]?.split(' -')[0] || 'N/A'
-    }));
+    if (!selectedAreaId.value || Object.keys(realTimeSensorData.value).length === 0) {
+        const selectedSensors = getSelectedAreaSensors();
+        return selectedSensors.filter(point => point.info.includes('CO2')).map(point => ({
+            id: point.id,
+            name: point.info.split(' - ')[0],
+            value: point.info.split('当前值: ')[1]?.split(' -')[0] || 'N/A'
+        }));
+    }
+    
+    const result: Array<{id: number, name: string, value: string}> = [];
+    Object.entries(realTimeSensorData.value).forEach(([sensorName, sensorDataArray]) => {
+        sensorDataArray.forEach(data => {
+            if (data.paramName.includes('CO2') || data.paramName.includes('二氧化碳')) {
+                result.push({
+                    id: data.sensorId || Math.random(),
+                    name: data.sensorName,
+                    value: `${data.value}${data.paramSign}`
+                });
+            }
+        });
+    });
+    return result;
 };
 
 const getLightSensors = () => {
-    const selectedSensors = getSelectedAreaSensors();
-    return selectedSensors.filter(point => point.info.includes('光照')).map(point => ({
-        id: point.id,
-        name: point.info.split(' - ')[0],
-        value: point.info.split('当前值: ')[1]?.split(' -')[0] || 'N/A'
-    }));
+    if (!selectedAreaId.value || Object.keys(realTimeSensorData.value).length === 0) {
+        const selectedSensors = getSelectedAreaSensors();
+        return selectedSensors.filter(point => point.info.includes('光照')).map(point => ({
+            id: point.id,
+            name: point.info.split(' - ')[0],
+            value: point.info.split('当前值: ')[1]?.split(' -')[0] || 'N/A'
+        }));
+    }
+    
+    const result: Array<{id: number, name: string, value: string}> = [];
+    Object.entries(realTimeSensorData.value).forEach(([sensorName, sensorDataArray]) => {
+        sensorDataArray.forEach(data => {
+            if (data.paramName.includes('光照') || data.paramName.includes('光强')) {
+                result.push({
+                    id: data.sensorId || Math.random(),
+                    name: data.sensorName,
+                    value: `${data.value}${data.paramSign}`
+                });
+            }
+        });
+    });
+    return result;
 };
 
 const getChemicalSensors = () => {
-    const selectedSensors = getSelectedAreaSensors();
-    return selectedSensors.filter(point => point.info.includes('pH') || point.info.includes('氮') || point.info.includes('磷') || point.info.includes('钾')).map(point => ({
-        id: point.id,
-        name: point.info.split(' - ')[0],
-        value: point.info.split('当前值: ')[1]?.split(' -')[0] || 'N/A'
-    }));
+    if (!selectedAreaId.value || Object.keys(realTimeSensorData.value).length === 0) {
+        const selectedSensors = getSelectedAreaSensors();
+        return selectedSensors.filter(point => point.info.includes('pH') || point.info.includes('氮') || point.info.includes('磷') || point.info.includes('钾')).map(point => ({
+            id: point.id,
+            name: point.info.split(' - ')[0],
+            value: point.info.split('当前值: ')[1]?.split(' -')[0] || 'N/A'
+        }));
+    }
+    
+    const result: Array<{id: number, name: string, value: string}> = [];
+    Object.entries(realTimeSensorData.value).forEach(([sensorName, sensorDataArray]) => {
+        sensorDataArray.forEach(data => {
+            if (data.paramName.includes('pH') || data.paramName.includes('氮') || data.paramName.includes('磷') || data.paramName.includes('钾')) {
+                result.push({
+                    id: data.sensorId || Math.random(),
+                    name: data.sensorName,
+                    value: `${data.value}${data.paramSign}`
+                });
+            }
+        });
+    });
+    return result;
 };
 
 const getEnvironmentSensors = () => {
-    const selectedSensors = getSelectedAreaSensors();
-    return selectedSensors.filter(point => point.info.includes('风速') || point.info.includes('空气湿度')).map(point => ({
-        id: point.id,
-        name: point.info.split(' - ')[0],
-        value: point.info.split('当前值: ')[1]?.split(' -')[0] || 'N/A'
-    }));
+    if (!selectedAreaId.value || Object.keys(realTimeSensorData.value).length === 0) {
+        const selectedSensors = getSelectedAreaSensors();
+        return selectedSensors.filter(point => point.info.includes('风速') || point.info.includes('空气湿度')).map(point => ({
+            id: point.id,
+            name: point.info.split(' - ')[0],
+            value: point.info.split('当前值: ')[1]?.split(' -')[0] || 'N/A'
+        }));
+    }
+    
+    const result: Array<{id: number, name: string, value: string}> = [];
+    Object.entries(realTimeSensorData.value).forEach(([sensorName, sensorDataArray]) => {
+        sensorDataArray.forEach(data => {
+            if (data.paramName.includes('风速') || data.paramName.includes('空气湿度')) {
+                result.push({
+                    id: data.sensorId || Math.random(),
+                    name: data.sensorName,
+                    value: `${data.value}${data.paramSign}`
+                });
+            }
+        });
+    });
+    return result;
 };
 </script>
 
@@ -961,7 +1101,7 @@ const getEnvironmentSensors = () => {
     .pest-dialog-content {
         flex-direction: column;
     }
-    
+
     .pest-image-container {
         flex: none;
         width: 100%;
