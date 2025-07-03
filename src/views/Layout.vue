@@ -6,31 +6,31 @@
                 <span class="logo-text">空地一体化智慧农业 监控系统</span>
             </div>
             <el-menu :default-active="route.path" class="menu" router :collapse="isCollapse">
-                <el-menu-item index="/">
+                <el-menu-item index="/monitor">
                     <el-icon>
                         <Location />
                     </el-icon>
                     <template #title>实时监控</template>
                 </el-menu-item>
-                <el-menu-item index="/imagedetect">
+                <el-menu-item index="/monitor/imagedetect">
                     <el-icon>
                         <UploadFilled />
                     </el-icon>
                     <template #title>图片检测</template>
                 </el-menu-item>
-                <el-menu-item index="/ctrl">
+                <el-menu-item index="/monitor/ctrl">
                     <el-icon>
                         <Monitor />
                     </el-icon>
                     <template #title>遥感控制</template>
                 </el-menu-item>
-                <el-menu-item index="/alerts">
+                <el-menu-item index="/monitor/alerts">
                     <el-icon>
                         <WarningFilled />
                     </el-icon>
                     <template #title>预警通知</template>
                 </el-menu-item>
-                <el-menu-item v-if="userStore.userInfo?.admin" index="/users">
+                <el-menu-item v-if="userStore.userInfo?.admin" index="/monitor/users">
                     <el-icon>
                         <User />
                     </el-icon>

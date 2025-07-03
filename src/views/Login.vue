@@ -63,7 +63,7 @@ const handleLogin = async () => {
       try {
         const success = await userStore.login(loginForm.username, loginForm.password)
         if (success) {
-          router.push('/')
+          router.push('/monitor')
         }
       } finally {
         loading.value = false

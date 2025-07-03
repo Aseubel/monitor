@@ -10,7 +10,7 @@ const routes: Array<RouteRecordRaw> = [
     meta: { requiresAuth: false },
   },
   {
-    path: "/",
+    path: "/monitor",
     name: "Layout",
     component: () => import("../views/Layout.vue"),
     meta: { requiresAuth: true },
@@ -46,7 +46,7 @@ const routes: Array<RouteRecordRaw> = [
   },
   {
     path: "/:pathMatch(.*)*",
-    redirect: "/",
+    redirect: "/monitor",
   },
 ];
 
@@ -65,12 +65,12 @@ router.beforeEach((to, from, next) => {
   }
 
   if (to.meta.requiresAdmin && userStore.userInfo?.admin === 0) {
-    next("/");
+    next("/monitor");
     return;
   }
 
   if (to.path === "/login" && token) {
-    next("/");
+    next("/monitor");
     return;
   }
 
