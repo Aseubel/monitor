@@ -39,8 +39,9 @@ const routes: Array<RouteRecordRaw> = [
       },
       {
         path: "ctrl",
-        name: "Monitor",
-        component: () => import("../views/Monitor.vue"),
+        name: "Video",
+        component: () => import("../views/video/Video.vue"),
+        meta: { title: "实时监控" },
       },
     ],
   },

@@ -61,7 +61,7 @@
                 </el-form-item>
                 <el-form-item label="所属区域" prop="areaId">
                     <el-select v-model="form.areaId">
-                        <el-option v-for="(area, index) in areas" :key="index" :label="area" :value="index + 1" />
+                        <el-option v-for="area in areas" :key="area.id" :label="area.name" :value="area.id" />
                     </el-select>
                 </el-form-item>
                 <!-- <el-form-item label="状态" prop="isEnabled">
@@ -85,6 +85,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import type { FormInstance } from 'element-plus'
 import { useUserStore } from '../stores/user'
 import request from '../utils/request'
+import { fetchAreas } from '../services/area'
 
 interface UserForm {
     id?: number
@@ -120,21 +121,34 @@ const rules = {
     areaId: [{ required: true, message: '请选择所属区域', trigger: 'change' }]
 }
 
-const areas = ref<string[]>([])
-const initAreas = () => {
-    if (userStore.userInfo?.admin === 2) {
-        // 超级管理员可以看到所有区域
-        areas.value = ['华师', '韶光有线', '实验室', '普宁']
-    } else if (userStore.userInfo?.admin === 1) {
-        // 普通管理员只能看到自己的区域
-        areas.value = userStore.userInfo?.areaName ? [userStore.userInfo.areaName] : []
-    } else {
-        // 普通用户只能看到自己的区域
-        areas.value = userStore.userInfo?.areaName ? [userStore.userInfo.areaName] : []
-    }
+interface Area {
+    id: number;
+    name: string;
 }
 
-initAreas()
+const areas = ref<Area[]>([])
+const initAreas = async () => {
+    try {
+        const res = await fetchAreas();
+        const allAreas = res.data;
+        
+        if (userStore.userInfo?.admin === 2) {
+            // 超级管理员可以看到所有区域
+            areas.value = allAreas;
+        } else if (userStore.userInfo?.admin === 1) {
+            // 普通管理员只能看到自己的区域
+            const userArea = allAreas.find((area: Area) => area.id === userStore.userInfo?.areaId);
+            areas.value = userArea ? [userArea] : [];
+        } else {
+            // 普通用户只能看到自己的区域
+            const userArea = allAreas.find((area: Area) => area.id === userStore.userInfo?.areaId);
+            areas.value = userArea ? [userArea] : [];
+        }
+    } catch (error) {
+        console.error('Failed to fetch areas:', error);
+        areas.value = [];
+    }
+}
 
 const fetchUserList = async () => {
     try {
@@ -247,6 +261,7 @@ const resetForm = () => {
 }
 
 onMounted(() => {
+    initAreas()
     fetchUserList()
 })
 </script>
