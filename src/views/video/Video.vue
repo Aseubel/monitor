@@ -21,35 +21,75 @@
           </el-icon>
           全屏
         </el-button>
+        <el-button type="success" @click="detectPest" :disabled="!isStreaming || error || isDetecting"
+          :loading="isDetecting">
+          害虫检测
+        </el-button>
       </div>
     </div>
 
-    <div class="video-content" ref="videoContainer">
-      <div v-if="!isStreaming && !error" class="video-placeholder">
-        <el-icon class="placeholder-icon">
-          <VideoCamera />
-        </el-icon>
-        <p>点击开始播放按钮开始观看实时监控</p>
+    <div class="main-content">
+      <div class="video-content" ref="videoContainer">
+        <div v-if="!isStreaming && !error" class="video-placeholder">
+          <el-icon class="placeholder-icon">
+            <VideoCamera />
+          </el-icon>
+          <p>点击开始播放按钮开始观看实时监控</p>
+        </div>
+
+        <div v-if="error" class="video-error">
+          <el-icon class="error-icon">
+            <Warning />
+          </el-icon>
+          <p>{{ error }}</p>
+          <el-button type="primary" @click="retry">重试</el-button>
+        </div>
+
+        <div v-if="isConnecting" class="video-loading">
+          <el-icon class="loading-icon">
+            <Loading />
+          </el-icon>
+          <p>正在连接视频流...</p>
+        </div>
+
+        <video ref="videoElement" v-show="isStreaming && !error" class="video-player" controls autoplay muted
+          playsinline>
+          您的浏览器不支持视频播放
+        </video>
       </div>
 
-      <div v-if="error" class="video-error">
-        <el-icon class="error-icon">
-          <Warning />
-        </el-icon>
-        <p>{{ error }}</p>
-        <el-button type="primary" @click="retry">重试</el-button>
+      <!-- 检测结果预览区域 -->
+      <div class="detection-panel" v-if="detectionResult">
+        <div class="detection-title">检测结果</div>
+        <div class="detection-status"
+          :class="{ 'has-pest': detectionResult.hasVirus, 'no-pest': !detectionResult.hasVirus }">
+          <el-icon>
+            <Warning v-if="detectionResult.hasVirus" />
+            <VideoCamera v-else />
+          </el-icon>
+          <span>{{ detectionResult.hasVirus ? '发现害虫' : '未发现害虫' }}</span>
+        </div>
+        <div class="detection-images">
+          <div class="image-item">
+            <div class="image-label">原始图片</div>
+            <div class="image-wrapper" @click="viewFullImage(originImage)">
+              <img :src="originImage" alt="原始图片" class="detection-image" />
+              <div class="image-overlay">
+                <span>点击查看大图</span>
+              </div>
+            </div>
+          </div>
+          <div class="image-item" v-if="resultImage">
+            <div class="image-label">检测结果</div>
+            <div class="image-wrapper" @click="viewFullImage(resultImage)">
+              <img :src="resultImage" alt="检测结果" class="detection-image" />
+              <div class="image-overlay">
+                <span>点击查看大图</span>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
-
-      <div v-if="isConnecting" class="video-loading">
-        <el-icon class="loading-icon">
-          <Loading />
-        </el-icon>
-        <p>正在连接视频流...</p>
-      </div>
-
-      <video ref="videoElement" v-show="isStreaming && !error" class="video-player" controls autoplay muted playsinline>
-        您的浏览器不支持视频播放
-      </video>
     </div>
 
     <div class="video-info">
@@ -66,14 +106,29 @@
         <span class="value">{{ formatDuration(playDuration) }}</span>
       </div>
     </div>
+
+    <!-- 隐藏的Canvas用于截图 -->
+    <canvas ref="canvasRef" style="display: none;"></canvas>
+
+    <!-- 图片查看对话框 -->
+    <el-dialog v-model="showImageDialog" title="图片查看" width="80%" center>
+      <div class="image-dialog">
+        <img :src="currentViewImage" alt="查看图片" class="full-image" />
+      </div>
+      <template #footer>
+        <el-button @click="downloadImage" type="primary">下载图片</el-button>
+        <el-button @click="showImageDialog = false">关闭</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElDialog } from 'element-plus'
 import { VideoPlay, VideoPause, FullScreen, VideoCamera, Warning, Loading } from '@element-plus/icons-vue'
 import flvjs from 'flv.js'
+import { tempDetect } from '@/services/image'
 
 // 类型声明
 declare module 'flv.js' {
@@ -90,9 +145,21 @@ declare module 'flv.js' {
     type: string
     url: string
     isLive?: boolean
+    hasAudio?: boolean
+    hasVideo?: boolean
   }
 
-  function createPlayer(config: PlayerConfig): Player
+  interface PlayerOptions {
+    enableWorker?: boolean
+    enableStashBuffer?: boolean
+    stashInitialSize?: number
+    autoCleanupSourceBuffer?: boolean
+    autoCleanupMaxBackwardDuration?: number
+    autoCleanupMinBackwardDuration?: number
+    fixAudioTimestampGap?: boolean
+  }
+
+  function createPlayer(config: PlayerConfig, options?: PlayerOptions): Player
   function isSupported(): boolean
 
   const Events: {
@@ -100,16 +167,23 @@ declare module 'flv.js' {
   }
 }
 
-const streamUrl = 'ws://8.138.222.173:10000/proxy/sms/local/live/34020000001320000001_34020000001320000001.flv?expired=20250706145419'
+const streamUrl = 'http://8.138.222.173:10000/proxy/sms/local/live/34020000001320000001_34020000001320000001.flv?expired=20250706152005'
 
 const videoElement = ref<HTMLVideoElement>()
 const videoContainer = ref<HTMLDivElement>()
+const canvasRef = ref<HTMLCanvasElement>()
 const isStreaming = ref(false)
 const isConnecting = ref(false)
 const error = ref('')
 const playDuration = ref(0)
 const flvPlayer = ref<flvjs.Player | null>(null)
 const durationTimer = ref<number | null>(null)
+const isDetecting = ref(false)
+const detectionResult = ref<any>(null)
+const originImage = ref('')
+const resultImage = ref('')
+const showImageDialog = ref(false)
+const currentViewImage = ref('')
 
 const startStream = async () => {
   if (!flvjs.isSupported()) {
@@ -129,7 +203,17 @@ const startStream = async () => {
     flvPlayer.value = flvjs.createPlayer({
       type: 'flv',
       url: streamUrl,
-      isLive: true
+      isLive: true,
+      hasAudio: false,
+      hasVideo: true
+    }, {
+      enableWorker: false,
+      enableStashBuffer: false,
+      stashInitialSize: 128,
+      autoCleanupSourceBuffer: true,
+      autoCleanupMaxBackwardDuration: 3,
+      autoCleanupMinBackwardDuration: 2,
+      fixAudioTimestampGap: false
     })
 
     if (videoElement.value) {
@@ -156,7 +240,13 @@ const startStream = async () => {
       // 监听flv.js错误
       flvPlayer.value.on(flvjs.Events.ERROR, (errorType: string, errorDetail: string) => {
         console.error('FLV播放器错误:', errorType, errorDetail)
-        handleStreamError(`播放器错误: ${errorDetail}`)
+
+        // 如果是音频编解码器错误，尝试重新初始化仅视频播放
+        if (errorDetail.includes('Unsupported audio codec')) {
+          ElMessage.warning('音频编解码器不支持，将以静音模式播放视频')
+        } else {
+          handleStreamError(`播放器错误: ${errorDetail}`)
+        }
       })
 
       await flvPlayer.value.play()
@@ -251,6 +341,94 @@ const formatDuration = (seconds: number) => {
   return `${minutes.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`
 }
 
+const detectPest = async () => {
+  if (!videoElement.value || !canvasRef.value) {
+    ElMessage.error('无法获取视频元素')
+    return
+  }
+
+  try {
+    isDetecting.value = true
+
+    const video = videoElement.value
+    const canvas = canvasRef.value
+    const ctx = canvas.getContext('2d')
+
+    if (!ctx) {
+      ElMessage.error('无法获取Canvas上下文')
+      return
+    }
+
+    // 设置canvas尺寸与视频相同
+    canvas.width = video.videoWidth
+    canvas.height = video.videoHeight
+
+    // 绘制当前视频帧到canvas
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height)
+
+    // 将canvas转换为Blob
+    canvas.toBlob(async (blob) => {
+      if (!blob) {
+        ElMessage.error('无法生成图片数据')
+        isDetecting.value = false
+        return
+      }
+
+      // 创建FormData
+      const formData = new FormData()
+      const file = new File([blob], `frame_${new Date().getTime()}.jpg`, { type: 'image/jpeg' })
+      formData.append('image', file)
+
+      try {
+        // 调用检测接口
+        const response = await tempDetect(formData)
+
+        if (response.code === 200 && response.data) {
+          detectionResult.value = response.data
+
+          // 创建原始图片URL
+          originImage.value = response.data.originImage
+
+          // 如果有结果图片，创建结果图片URL
+          if (response.data.resultImage) {
+            resultImage.value = response.data.resultImage
+          }
+
+          ElMessage.success(`检测完成：${response.data.hasVirus ? '发现害虫' : '未发现害虫'}`)
+        } else {
+          ElMessage.error('检测失败，请重试')
+        }
+      } catch (error) {
+        console.error('检测请求失败:', error)
+        ElMessage.error('检测请求失败，请检查网络连接')
+      } finally {
+        isDetecting.value = false
+      }
+    }, 'image/jpeg', 1.0)
+
+  } catch (err) {
+    console.error('害虫检测失败:', err)
+    ElMessage.error('害虫检测失败，请重试')
+    isDetecting.value = false
+  }
+}
+
+const viewFullImage = (imageUrl: string) => {
+  currentViewImage.value = imageUrl
+  showImageDialog.value = true
+}
+
+const downloadImage = () => {
+  if (!currentViewImage.value) return
+
+  const link = document.createElement('a')
+  link.download = `detection_${new Date().getTime()}.jpg`
+  link.href = currentViewImage.value
+  link.click()
+
+  ElMessage.success('图片已下载')
+}
+
 onMounted(() => {
   // 组件挂载时可以自动开始播放
   // startStream()
@@ -292,6 +470,12 @@ onUnmounted(() => {
   gap: 10px;
 }
 
+.main-content {
+  flex: 1;
+  display: flex;
+  gap: 20px;
+}
+
 .video-content {
   flex: 1;
   position: relative;
@@ -302,6 +486,116 @@ onUnmounted(() => {
   align-items: center;
   justify-content: center;
   min-height: 400px;
+}
+
+.detection-panel {
+  width: 300px;
+  background-color: #f8f9fa;
+  border-radius: 8px;
+  padding: 15px;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #e9ecef;
+}
+
+.detection-title {
+  font-weight: 600;
+  margin-bottom: 15px;
+  color: #495057;
+  text-align: center;
+  font-size: 14px;
+}
+
+.detection-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 15px;
+  padding: 10px;
+  border-radius: 6px;
+  font-weight: 500;
+}
+
+.detection-status.has-pest {
+  background: #fef2f2;
+  color: #dc2626;
+  border: 1px solid #fecaca;
+}
+
+.detection-status.no-pest {
+  background: #f0fdf4;
+  color: #16a34a;
+  border: 1px solid #bbf7d0;
+}
+
+.detection-images {
+  display: flex;
+  gap: 15px;
+  flex-direction: column;
+}
+
+.image-item {
+  width: 100%;
+}
+
+.image-label {
+  font-size: 12px;
+  color: #6b7280;
+  margin-bottom: 8px;
+  font-weight: 500;
+}
+
+.image-wrapper {
+  position: relative;
+  cursor: pointer;
+  border-radius: 6px;
+  overflow: hidden;
+  transition: transform 0.2s;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.image-wrapper:hover {
+  transform: scale(1.02);
+}
+
+.detection-image {
+  width: 100%;
+  height: auto;
+  display: block;
+  max-height: 150px;
+  object-fit: cover;
+}
+
+.image-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  opacity: 0;
+  transition: opacity 0.2s;
+  font-size: 12px;
+}
+
+.image-wrapper:hover .image-overlay {
+  opacity: 1;
+}
+
+.image-dialog {
+  text-align: center;
+}
+
+.full-image {
+  max-width: 100%;
+  max-height: 70vh;
+  object-fit: contain;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
 
 .video-player {
@@ -404,6 +698,24 @@ onUnmounted(() => {
   .video-info {
     flex-direction: column;
     gap: 10px;
+  }
+
+  .main-content {
+    flex-direction: column;
+  }
+
+  .detection-panel {
+    width: 100%;
+  }
+
+  .detection-images {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .image-item {
+    flex: 1;
+    min-width: 120px;
   }
 }
 </style>

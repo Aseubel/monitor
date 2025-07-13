@@ -36,8 +36,6 @@ const areas: { value: string; label: string }[] = [
     { value: '区域一', label: '区域一' },
     { value: '区域二', label: '区域二' },
     { value: '区域三', label: '区域三' },
-    { value: '区域四', label: '区域四' },
-    { value: '区域五', label: '区域五' },
 ]
 
 // 在实际应用中，这些数据可能来自 API

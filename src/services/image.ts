@@ -30,6 +30,15 @@ interface DetectResponse {
   hasVirus: boolean;
 }
 
+// 临时（实时）检测接口返回数据结构
+interface TempDetectResponse {
+  originImageId: string;
+  resultImageId: string | null;
+  originImage: string; // base64 编码
+  resultImage: string | null; // base64 编码
+  hasVirus: boolean;
+}
+
 /**
  * 上传图片
  * @param formData 包含 image, farm, area 的 FormData
@@ -80,6 +89,21 @@ export const executeDetection = (
     // imageId 是 query 参数
     params: { imageId },
     // 注意：接口文档 POST /api/image/execute 的 imageId 是 query 参数，不是 body
+  });
+};
+
+export const tempDetect = (
+  formData: FormData,
+  onUploadProgress?: (event: AxiosProgressEvent) => void
+): Promise<ApiResponse<TempDetectResponse>> => {
+  return request({
+    url: "/image/detect/real-time",
+    method: "post",
+    data: formData,
+    headers: {
+      "Content-Type": "multipart/form-data",
+    },
+    onUploadProgress, // 将进度回调传递给 axios
   });
 };
 
