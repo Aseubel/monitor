@@ -33,8 +33,10 @@
                     <div class="legend-title">
                         种植区域信息
                         <br>
-                        <b style="color:#909399;font-size: 10px">上次更新时间:</b>
-                        <b style="color:#606266;font-size: 15px">{{ getCurrentDate() }}</b>
+                        <div v-if="selectedCity && selectedFarm">
+                            <b style="color:#909399;font-size: 10px">上次更新时间:</b>
+                            <b style="color:#606266;font-size: 15px">{{ getCurrentDate() }}</b>
+                        </div>
                     </div>
                 </div>
 
@@ -310,7 +312,7 @@ const selectedCity = ref('');
 const selectedFarm = ref<number>();
 
 // 地级市数据
-const cities = ref([{ code: 'puning', name: '普宁市' }, { code: 'xinfeng', name: '新丰县' }]);
+const cities = ref([{ code: 'puning', name: '普宁市' }, { code: 'xinfeng', name: '新丰县' }, { code: 'hengli', name: '横沥镇' }]);
 
 // 农场配置数据
 const farmConfigs = ref<FarmConfigs>({
@@ -367,29 +369,32 @@ const farmConfigs = ref<FarmConfigs>({
             }
         }
     },
-    xinfeng: {
+    hengli: {
         farms: [
             { id: 1, name: '农场1' },
-            { id: 2, name: '农场2' }
+            { id: 2, name: '农场2' },
+            { id: 3, name: '农场3' },
+            { id: 4, name: '农场4' },
+            { id: 5, name: '农场5' },
+            { id: 6, name: '农场6' },
         ],
         data: {
             1: {
-                imageUrl: new URL('@/assets/pn1.jpg', import.meta.url).href, // 暂时使用同一张图片
+                imageUrl: new URL('@/assets/hengli/hengli1.png', import.meta.url).href,
                 areas: [
-                    { id: 1, xPercent: 20, yPercent: 30, widthPercent: 20, heightPercent: 18, info: '新丰农场1-东区 - 面积: 2.8公顷 - 种植品种: 绿色番茄 - 种植日期: 2024-04-10', color: 'rgba(76, 175, 80, 0.3)' },
+                    { id: 1, xPercent: 15, yPercent: 20, widthPercent: 25, heightPercent: 20, info: '横沥农场1-A区 - 面积: 3.0公顷 - 种植品种: 红色番茄 - 种植日期: 2024-03-01', color: 'rgba(76, 175, 80, 0.3)' },
                 ],
                 points: [
-                    { id: 1, xPercent: 25, yPercent: 35, info: '土壤湿度传感器 #S301 - 当前值: 40% - 电池: 93%', color: 'rgba(33, 150, 243, 1)' },
-                    { id: 2, xPercent: 30, yPercent: 40, info: '温度传感器 #T301 - 当前值: 22.5°C - 电池: 89%', color: 'rgba(244, 67, 54, 1)' },
+                    { id: 1, xPercent: 20, yPercent: 25, info: '土壤湿度传感器 #S401 - 当前值: 50% - 电池: 90%', color: 'rgba(33, 150, 243, 1)' },
                 ]
             },
             2: {
-                imageUrl: new URL('@/assets/pn1.jpg', import.meta.url).href, // 暂时使用同一张图片
+                imageUrl: new URL('@/assets/hengli/hengli2.png', import.meta.url).href,
                 areas: [
-                    { id: 1, xPercent: 10, yPercent: 25, widthPercent: 25, heightPercent: 20, info: '新丰农场2-西区 - 面积: 3.5公顷 - 种植品种: 紫色番茄 - 种植日期: 2024-03-25', color: 'rgba(76, 175, 80, 0.3)' },
+                    { id: 1, xPercent: 30, yPercent: 40, widthPercent: 30, heightPercent: 25, info: '横沥农场2-B区 - 面积: 4.5公顷 - 种植品种: 甜椒 - 种植日期: 2024-04-15', color: 'rgba(76, 175, 80, 0.3)' },
                 ],
                 points: [
-                    { id: 1, xPercent: 18, yPercent: 30, info: '土壤湿度传感器 #S401 - 当前值: 43% - 电池: 91%', color: 'rgba(33, 150, 243, 1)' },
+                    { id: 1, xPercent: 35, yPercent: 45, info: '温度传感器 #T401 - 当前值: 28.0°C - 电池: 85%', color: 'rgba(244, 67, 54, 1)' },
                 ]
             }
         }
@@ -574,7 +579,7 @@ onMounted(() => {
 
     // 添加窗口大小变化的监听
     window.addEventListener('resize', handleResize);
-    
+
     // 加载实时传感器数据
     loadRealTimeSensorData();
 });
@@ -637,15 +642,37 @@ const sensorDataError = ref(false);
 // 获取实时传感器数据
 const loadRealTimeSensorData = async () => {
     if (!selectedCity.value) return;
-    
+
     sensorDataLoading.value = true;
     sensorDataError.value = false;
-    
+
     try {
+        let areaId = 1;
         // 根据选中的城市确定areaId
-        const areaId = selectedCity.value === 'puning' ? AREA_IDS.PUNING : AREA_IDS.XINFENG;
+        switch (selectedCity.value) {
+            case 'puning':
+                areaId = AREA_IDS.PUNING;
+                break;
+            case 'xinfeng':
+                areaId = AREA_IDS.XINFENG;
+                break;
+            case 'hengli':
+                areaId = AREA_IDS.HENGLI;
+                break;
+            default:
+                throw new Error('未知的城市');
+        }
         const data = await fetchSensorData(areaId);
-        realTimeSensorData.value = data;
+        realTimeSensorData.value = Object.fromEntries(
+            Object.entries(data).map(([key, value]) => [
+                key.startsWith('研电赛') ? key.replace('研电赛', '') : key,
+                value.map(sensor => ({
+                    ...sensor,
+                    sensorName: sensor.sensorName.startsWith('研电赛') ? sensor.sensorName.replace('研电赛', '') : sensor.sensorName
+                }))
+            ])
+        );
+        console.log('获取实时传感器数据成功:', realTimeSensorData.value);
     } catch (error) {
         console.error('获取实时传感器数据失败:', error);
         sensorDataError.value = true;
@@ -691,9 +718,9 @@ const getWaterSensors = () => {
             value: point.info.split('当前值: ')[1]?.split(' -')[0] || 'N/A'
         }));
     }
-    
+
     // 使用实时数据
-    const result: Array<{id: number, name: string, value: string}> = [];
+    const result: Array<{ id: number, name: string, value: string }> = [];
     Object.entries(realTimeSensorData.value).forEach(([sensorName, sensorDataArray]) => {
         sensorDataArray.forEach(data => {
             if (data.paramName.includes('湿度') || data.paramName.includes('水分')) {
@@ -717,8 +744,8 @@ const getTemperatureSensors = () => {
             value: point.info.split('当前值: ')[1]?.split(' -')[0] || 'N/A'
         }));
     }
-    
-    const result: Array<{id: number, name: string, value: string}> = [];
+
+    const result: Array<{ id: number, name: string, value: string }> = [];
     Object.entries(realTimeSensorData.value).forEach(([sensorName, sensorDataArray]) => {
         sensorDataArray.forEach(data => {
             if (data.paramName.includes('温度')) {
@@ -742,8 +769,8 @@ const getGasSensors = () => {
             value: point.info.split('当前值: ')[1]?.split(' -')[0] || 'N/A'
         }));
     }
-    
-    const result: Array<{id: number, name: string, value: string}> = [];
+
+    const result: Array<{ id: number, name: string, value: string }> = [];
     Object.entries(realTimeSensorData.value).forEach(([sensorName, sensorDataArray]) => {
         sensorDataArray.forEach(data => {
             if (data.paramName.includes('CO2') || data.paramName.includes('二氧化碳')) {
@@ -767,8 +794,8 @@ const getLightSensors = () => {
             value: point.info.split('当前值: ')[1]?.split(' -')[0] || 'N/A'
         }));
     }
-    
-    const result: Array<{id: number, name: string, value: string}> = [];
+
+    const result: Array<{ id: number, name: string, value: string }> = [];
     Object.entries(realTimeSensorData.value).forEach(([sensorName, sensorDataArray]) => {
         sensorDataArray.forEach(data => {
             if (data.paramName.includes('光照') || data.paramName.includes('光强')) {
@@ -792,8 +819,8 @@ const getChemicalSensors = () => {
             value: point.info.split('当前值: ')[1]?.split(' -')[0] || 'N/A'
         }));
     }
-    
-    const result: Array<{id: number, name: string, value: string}> = [];
+
+    const result: Array<{ id: number, name: string, value: string }> = [];
     Object.entries(realTimeSensorData.value).forEach(([sensorName, sensorDataArray]) => {
         sensorDataArray.forEach(data => {
             if (data.paramName.includes('pH') || data.paramName.includes('氮') || data.paramName.includes('磷') || data.paramName.includes('钾')) {
@@ -817,8 +844,8 @@ const getEnvironmentSensors = () => {
             value: point.info.split('当前值: ')[1]?.split(' -')[0] || 'N/A'
         }));
     }
-    
-    const result: Array<{id: number, name: string, value: string}> = [];
+
+    const result: Array<{ id: number, name: string, value: string }> = [];
     Object.entries(realTimeSensorData.value).forEach(([sensorName, sensorDataArray]) => {
         sensorDataArray.forEach(data => {
             if (data.paramName.includes('风速') || data.paramName.includes('空气湿度')) {

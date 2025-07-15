@@ -15,7 +15,7 @@ export default defineConfig({
     port: 2611,
     proxy: {
       "/api": {
-        target: "http://127.0.0.1:20611", // 8.138.222.173
+        target: "http://8.138.222.173:20611", // 8.138.222.173
         changeOrigin: true,
         // rewrite: (path) => path.replace(/^\/api/, ""),
       },

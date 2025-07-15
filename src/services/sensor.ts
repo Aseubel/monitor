@@ -1,4 +1,4 @@
-import request from '@/utils/request';
+import request from "@/utils/request";
 
 // 传感器数据接口定义
 export interface SensorData {
@@ -24,13 +24,18 @@ export interface SensorDataResponse {
  * @param areaId 区域ID
  * @returns Promise<Record<string, SensorData[]>>
  */
-export const fetchSensorData = async (areaId: number): Promise<Record<string, SensorData[]>> => {
+export const fetchSensorData = async (
+  areaId: number
+): Promise<Record<string, SensorData[]>> => {
   try {
     const params = { areaId };
-    const result = await request.get<Record<string, SensorData[]>>('/sensor/realtime', { params });
+    const result = await request.get<Record<string, SensorData[]>>(
+      "/sensor/realtime",
+      { params }
+    );
     return result.data || {};
   } catch (error) {
-    console.error('获取传感器数据失败:', error);
+    console.error("获取传感器数据失败:", error);
     throw error;
   }
 };
@@ -41,7 +46,7 @@ export const fetchSensorData = async (areaId: number): Promise<Record<string, Se
  * @returns boolean
  */
 export const isEnvironmentSensor = (sensorName: string): boolean => {
-  return sensorName.includes('合一') || sensorName.includes('合1');
+  return sensorName.includes("合一") || sensorName.includes("合1");
 };
 
 /**
@@ -50,7 +55,7 @@ export const isEnvironmentSensor = (sensorName: string): boolean => {
  * @returns string
  */
 export const getLastUpdateTime = (data: SensorData[]): string => {
-  if (!data || !data.length) return '';
+  if (!data || !data.length) return "";
   return data[0].updatedAt;
 };
 
@@ -61,15 +66,16 @@ export const getLastUpdateTime = (data: SensorData[]): string => {
  */
 export const getParamColor = (paramName: string): string => {
   const colorMap: Record<string, string> = {
-    '温度': '#ff6b6b',
-    '湿度': '#4ecdc4',
-    '二氧化碳': '#45b7d1'
+    温度: "#ff6b6b",
+    湿度: "#4ecdc4",
+    二氧化碳: "#45b7d1",
   };
-  return colorMap[paramName] || '#409EFF';
+  return colorMap[paramName] || "#409EFF";
 };
 
 // 区域ID常量
 export const AREA_IDS = {
-  PUNING: 32,  // 普宁
-  XINFENG: 31  // 新丰
+  PUNING: 32, // 普宁
+  XINFENG: 31, // 新丰
+  HENGLI: 30, // 横沥
 } as const;

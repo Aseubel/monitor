@@ -24,7 +24,7 @@ const props = defineProps<{
 
 const emit = defineEmits(['new-image', 'subscription-change', 'upload-success']);
 
-const mqttBrokerUrl = 'wss://t5155e0f.ala.cn-hangzhou.emqxsl.cn:8084/mqtt'; // 请替换为您的 WSS 地址和端口
+const mqttBrokerUrl = 'wss://c1c1d65d.ala.cn-hangzhou.emqxsl.cn:8084/mqtt'; // WSS 地址和端口
 const mqttTopic = 'autogo'; // 固定订阅的主题
 
 const client = ref<MqttClient | null>(null);
@@ -120,7 +120,10 @@ const connectMqtt = async () => {
             console.log(`收到消息 主题: ${topic}, 长度: ${message.length}`);
             try {
                 // 直接将消息内容作为 base64 字符串处理
-                const base64Image = message.toString();
+                // const base64Image = message.toString();
+                // 将消息内容解析为 JSON 对象
+                const parsedMessage = JSON.parse(message.toString());
+                const base64Image = parsedMessage.image; // 提取 image 字段
                 // 可以添加一个简单的校验，比如检查是否为空
                 if (base64Image.length < 1000) {
                     console.log('收到的 MQTT 消息长度小于 1000，可能是无效消息: ' + base64Image);

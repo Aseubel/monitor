@@ -43,6 +43,12 @@ const routes: Array<RouteRecordRaw> = [
         component: () => import("../views/video/Video.vue"),
         meta: { title: "实时监控" },
       },
+      {
+        path: "alldata",
+        name: "MonitorData",
+        component: () => import("../views/Monitor.vue"),
+        meta: { title: "数据概览" },
+      },
     ],
   },
   {
