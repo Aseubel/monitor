@@ -19,6 +19,18 @@ export interface SensorDataResponse {
   data: Record<string, SensorData[]>;
 }
 
+// 农场区域配置接口
+export interface FarmAreaConfig {
+  cityCode: string;
+  farmId: number;
+  areaIds: number[];
+}
+
+// 多区域传感器数据接口
+export interface MultiAreaSensorData {
+  [areaId: number]: Record<string, SensorData[]>;
+}
+
 /**
  * 获取实时传感器数据
  * @param areaId 区域ID
@@ -36,6 +48,32 @@ export const fetchSensorData = async (
     return result.data || {};
   } catch (error) {
     console.error("获取传感器数据失败:", error);
+    throw error;
+  }
+};
+
+/**
+ * 获取多个区域的实时传感器数据
+ * @param areaIds 区域ID数组
+ * @returns Promise<MultiAreaSensorData>
+ */
+export const fetchMultiAreaSensorData = async (
+  areaIds: number[]
+): Promise<MultiAreaSensorData> => {
+  try {
+    // 使用Promise.all并行请求多个区域的数据
+    const promises = areaIds.map((areaId) => fetchSensorData(areaId));
+    const results = await Promise.all(promises);
+
+    // 将结果组织成以区域ID为键的对象
+    const multiAreaData: MultiAreaSensorData = {};
+    areaIds.forEach((areaId, index) => {
+      multiAreaData[areaId] = results[index];
+    });
+
+    return multiAreaData;
+  } catch (error) {
+    console.error("获取多区域传感器数据失败:", error);
     throw error;
   }
 };

@@ -265,8 +265,8 @@
 import { ref, onMounted, onUnmounted, reactive, computed, watch } from 'vue';
 import { ElDialog, ElButton, ElButtonGroup, ElIcon, ElSelect, ElOption } from 'element-plus';
 import { Location, ZoomIn, ZoomOut, RefreshRight, Warning, ArrowRight } from '@element-plus/icons-vue';
-import { fetchSensorData, AREA_IDS } from '@/services/sensor';
-import type { SensorData } from '@/services/sensor';
+import { fetchMultiAreaSensorData, fetchSensorData, AREA_IDS } from '@/services/sensor';
+import type { SensorData, MultiAreaSensorData } from '@/services/sensor';
 
 // 类型定义
 interface Area {
@@ -314,6 +314,22 @@ const selectedFarm = ref<number>();
 // 地级市数据
 const cities = ref([{ code: 'puning', name: '普宁市' }, { code: 'xinfeng', name: '新丰县' }, { code: 'hengli', name: '横沥镇' }]);
 
+// 农场区域ID配置
+const farmAreaConfigs: Record<string, Record<number, number[]>> = {
+    puning: {
+        1: [103, 105, 106, 107], // 普宁农场1的四个区域ID
+        2: [36, 37],        // 普宁农场2的两个区域ID
+        3: [38]             // 普宁农场3的一个区域ID
+    },
+    hengli: {
+        1: [30],           // 横沥农场1的一个区域ID
+        2: [31]             // 横沥农场2的一个区域ID
+    },
+    xinfeng: {
+        1: [39, 40]        // 新丰农场1的两个区域ID
+    }
+};
+
 // 农场配置数据
 const farmConfigs = ref<FarmConfigs>({
     puning: {
@@ -326,29 +342,23 @@ const farmConfigs = ref<FarmConfigs>({
             1: {
                 imageUrl: new URL('@/assets/pn1.jpg', import.meta.url).href,
                 areas: [
-                    { id: 1, xPercent: 18, yPercent: 22, widthPercent: 18, heightPercent: 15, info: '一号番茄种植区 - 面积: 2.5公顷 - 种植品种: 粉果番茄 - 种植日期: 2024-03-15', color: 'rgba(76, 175, 80, 0.3)' },
-                    { id: 2, xPercent: 10, yPercent: 38, widthPercent: 20, heightPercent: 28, info: '二号番茄种植区 - 面积: 3.2公顷 - 种植品种: 黄果番茄 - 种植日期: 2024-04-02', color: 'rgba(76, 175, 80, 0.3)' },
+                    { id: 1, xPercent: 15, yPercent: 15, widthPercent: 20, heightPercent: 20, info: '东北区 - 面积: 2.5公顷 - 种植品种: 粉果青梅 - 种植日期: 2024-03-15', color: 'rgba(76, 175, 80, 0.3)' },
+                    { id: 2, xPercent: 45, yPercent: 15, widthPercent: 20, heightPercent: 20, info: '东南区 - 面积: 3.2公顷 - 种植品种: 黄果青梅 - 种植日期: 2024-04-02', color: 'rgba(76, 175, 80, 0.3)' },
+                    { id: 3, xPercent: 15, yPercent: 45, widthPercent: 20, heightPercent: 20, info: '西北区 - 面积: 2.8公顷 - 种植品种: 红心青梅 - 种植日期: 2024-03-20', color: 'rgba(76, 175, 80, 0.3)' },
+                    { id: 4, xPercent: 45, yPercent: 45, widthPercent: 20, heightPercent: 20, info: '西南区 - 面积: 3.0公顷 - 种植品种: 大果青梅 - 种植日期: 2024-04-10', color: 'rgba(76, 175, 80, 0.3)' },
                 ],
                 points: [
-                    { id: 1, xPercent: 25, yPercent: 30, info: '土壤湿度传感器 #S001 - 当前值: 65% - 电池: 90% - 上次维护: 2024-06-01', color: 'rgba(33, 150, 243, 1)' },
-                    { id: 2, xPercent: 20, yPercent: 35, info: '温度传感器 #T001 - 当前值: 31.5°C - 电池: 85% - 上次维护: 2024-06-02', color: 'rgba(244, 67, 54, 1)' },
-                    { id: 3, xPercent: 22, yPercent: 28, info: '光照传感器 #L001 - 当前值: 85000lux - 电池: 92% - 上次维护: 2024-06-03', color: 'rgba(255, 235, 59, 1)' },
-                    { id: 4, xPercent: 27, yPercent: 35, info: 'CO2浓度传感器 #C001 - 当前值: 420ppm - 电池: 78% - 上次维护: 2024-06-04', color: 'rgba(76, 175, 80, 1)' },
-                    { id: 5, xPercent: 30, yPercent: 29, info: '水位传感器 #W001 - 当前值: 1.5m - 电池: 95% - 上次维护: 2024-06-05', color: 'rgba(33, 150, 243, 1)' },
-                    { id: 6, xPercent: 12, yPercent: 45, info: '空气湿度传感器 #H001 - 当前值: 78% - 电池: 88% - 上次维护: 2024-06-06', color: 'rgba(156, 39, 176, 1)' },
-                    { id: 7, xPercent: 18, yPercent: 50, info: 'pH值传感器 #P001 - 当前值: 6.5 - 电池: 82% - 上次维护: 2024-06-07', color: 'rgba(0, 188, 212, 1)' },
-                    { id: 8, xPercent: 25, yPercent: 55, info: '风速传感器 #W002 - 当前值: 2.8m/s - 电池: 91% - 上次维护: 2024-06-08', color: 'rgba(255, 152, 0, 1)' },
-                    { id: 9, xPercent: 15, yPercent: 60, info: '土壤温度传感器 #ST001 - 当前值: 29.5°C - 电池: 87% - 上次维护: 2024-06-09', color: 'rgba(244, 67, 54, 1)' },
-                    { id: 10, xPercent: 20, yPercent: 65, info: '氮含量传感器 #N001 - 当前值: 50mg/kg - 电池: 79% - 上次维护: 2024-06-10', color: 'rgba(76, 175, 80, 1)' },
-                    { id: 11, xPercent: 28, yPercent: 48, info: '磷含量传感器 #P002 - 当前值: 35mg/kg - 电池: 83% - 上次维护: 2024-06-11', color: 'rgba(0, 188, 212, 1)' },
-                    { id: 12, xPercent: 22, yPercent: 58, info: '钾含量传感器 #K001 - 当前值: 130mg/kg - 电池: 88% - 上次维护: 2024-06-12', color: 'rgba(255, 152, 0, 1)' },
+                    { id: 1, xPercent: 25, yPercent: 25, info: 'N合1传感器 #NS001 - 当前值: 多参数 - 电池: 90% - 上次维护: 2024-06-01', color: 'rgba(33, 150, 243, 1)' },
+                    { id: 2, xPercent: 55, yPercent: 25, info: 'N合1传感器 #NS002 - 当前值: 多参数 - 电池: 85% - 上次维护: 2024-06-02', color: 'rgba(33, 150, 243, 1)' },
+                    { id: 3, xPercent: 25, yPercent: 55, info: 'N合1传感器 #NS003 - 当前值: 多参数 - 电池: 92% - 上次维护: 2024-06-03', color: 'rgba(33, 150, 243, 1)' },
+                    { id: 4, xPercent: 55, yPercent: 55, info: 'N合1传感器 #NS004 - 当前值: 多参数 - 电池: 88% - 上次维护: 2024-06-04', color: 'rgba(33, 150, 243, 1)' },
                 ]
             },
             2: {
                 imageUrl: new URL('@/assets/pn1.jpg', import.meta.url).href, // 暂时使用同一张图片
                 areas: [
-                    { id: 1, xPercent: 15, yPercent: 20, widthPercent: 25, heightPercent: 20, info: '普宁农场2-A区 - 面积: 3.8公顷 - 种植品种: 樱桃番茄 - 种植日期: 2024-02-20', color: 'rgba(76, 175, 80, 0.3)' },
-                    { id: 2, xPercent: 45, yPercent: 35, widthPercent: 22, heightPercent: 25, info: '普宁农场2-B区 - 面积: 4.1公顷 - 种植品种: 大果番茄 - 种植日期: 2024-03-10', color: 'rgba(76, 175, 80, 0.3)' },
+                    { id: 1, xPercent: 15, yPercent: 20, widthPercent: 25, heightPercent: 20, info: '普宁农场2-A区 - 面积: 3.8公顷 - 种植品种: 樱桃青梅 - 种植日期: 2024-02-20', color: 'rgba(76, 175, 80, 0.3)' },
+                    { id: 2, xPercent: 45, yPercent: 35, widthPercent: 22, heightPercent: 25, info: '普宁农场2-B区 - 面积: 4.1公顷 - 种植品种: 大果青梅 - 种植日期: 2024-03-10', color: 'rgba(76, 175, 80, 0.3)' },
                 ],
                 points: [
                     { id: 1, xPercent: 20, yPercent: 25, info: '土壤湿度传感器 #S101 - 当前值: 38% - 电池: 88%', color: 'rgba(33, 150, 243, 1)' },
@@ -360,7 +370,7 @@ const farmConfigs = ref<FarmConfigs>({
             3: {
                 imageUrl: new URL('@/assets/pn1.jpg', import.meta.url).href, // 暂时使用同一张图片
                 areas: [
-                    { id: 1, xPercent: 25, yPercent: 15, widthPercent: 30, heightPercent: 25, info: '普宁农场3-甲区 - 面积: 5.2公顷 - 种植品种: 有机番茄 - 种植日期: 2024-01-15', color: 'rgba(76, 175, 80, 0.3)' },
+                    { id: 1, xPercent: 25, yPercent: 15, widthPercent: 30, heightPercent: 25, info: '普宁农场3-甲区 - 面积: 5.2公顷 - 种植品种: 有机青梅 - 种植日期: 2024-01-15', color: 'rgba(76, 175, 80, 0.3)' },
                 ],
                 points: [
                     { id: 1, xPercent: 35, yPercent: 25, info: '土壤湿度传感器 #S201 - 当前值: 45% - 电池: 95%', color: 'rgba(33, 150, 243, 1)' },
@@ -382,7 +392,7 @@ const farmConfigs = ref<FarmConfigs>({
             1: {
                 imageUrl: new URL('@/assets/hengli/hengli1.png', import.meta.url).href,
                 areas: [
-                    { id: 1, xPercent: 15, yPercent: 20, widthPercent: 25, heightPercent: 20, info: '横沥农场1-A区 - 面积: 3.0公顷 - 种植品种: 红色番茄 - 种植日期: 2024-03-01', color: 'rgba(76, 175, 80, 0.3)' },
+                    { id: 1, xPercent: 15, yPercent: 20, widthPercent: 25, heightPercent: 20, info: '横沥农场1-A区 - 面积: 3.0公顷 - 种植品种: 红色青梅 - 种植日期: 2024-03-01', color: 'rgba(76, 175, 80, 0.3)' },
                 ],
                 points: [
                     { id: 1, xPercent: 20, yPercent: 25, info: '土壤湿度传感器 #S401 - 当前值: 50% - 电池: 90%', color: 'rgba(33, 150, 243, 1)' },
@@ -428,6 +438,9 @@ const handleFarmChange = () => {
             imageUrl.value = farmData.imageUrl;
             areas.value = farmData.areas;
             points.value = farmData.points;
+
+            // 选择农场时立即加载传感器数据
+            loadRealTimeSensorData();
         }
     }
 };
@@ -490,8 +503,8 @@ const updateImageSize = () => {
         const rect = imageRef.value.getBoundingClientRect();
         imageSize.width = rect.width;
         imageSize.height = rect.height;
-        console.log(`图片显示尺寸：${imageSize.width} x ${imageSize.height}`);
-        console.log(`图片原始尺寸：${imageRef.value.naturalWidth} x ${imageRef.value.naturalHeight}`);
+        // console.log(`图片显示尺寸：${imageSize.width} x ${imageSize.height}`);
+        // console.log(`图片原始尺寸：${imageRef.value.naturalWidth} x ${imageRef.value.naturalHeight}`);
     }
 };
 
@@ -596,6 +609,13 @@ watch(selectedCity, () => {
     }
 });
 
+// 监听选中农场变化，重新加载传感器数据
+watch(selectedFarm, () => {
+    if (selectedCity.value && selectedFarm.value) {
+        loadRealTimeSensorData();
+    }
+});
+
 // 新增：选中的种植区域ID
 const selectedAreaId = ref<number | null>(null);
 
@@ -636,50 +656,78 @@ const getCurrentDate = () => {
 
 // 实时传感器数据状态
 const realTimeSensorData = ref<Record<string, SensorData[]>>({});
+// 多区域传感器数据
+const multiAreaSensorData = ref<MultiAreaSensorData>({});
 const sensorDataLoading = ref(false);
 const sensorDataError = ref(false);
 
 // 获取实时传感器数据
 const loadRealTimeSensorData = async () => {
-    if (!selectedCity.value) return;
+    if (!selectedCity.value || !selectedFarm.value) return;
 
     sensorDataLoading.value = true;
     sensorDataError.value = false;
 
     try {
-        let areaId = 1;
-        // 根据选中的城市确定areaId
-        switch (selectedCity.value) {
-            case 'puning':
-                areaId = AREA_IDS.PUNING;
-                break;
-            case 'xinfeng':
-                areaId = AREA_IDS.XINFENG;
-                break;
-            case 'hengli':
-                areaId = AREA_IDS.HENGLI;
-                break;
-            default:
-                throw new Error('未知的城市');
+        // 获取当前选中农场的区域ID数组
+        const areaIds = farmAreaConfigs[selectedCity.value]?.[selectedFarm.value] || [];
+
+        if (areaIds.length === 0) {
+            console.warn('当前农场没有配置区域ID');
+            // 使用旧的方式获取数据（兼容旧代码）
+            let areaId = 1;
+            // 根据选中的城市确定areaId
+            switch (selectedCity.value) {
+                case 'puning':
+                    areaId = AREA_IDS.PUNING;
+                    break;
+                case 'xinfeng':
+                    areaId = AREA_IDS.XINFENG;
+                    break;
+                case 'hengli':
+                    areaId = AREA_IDS.HENGLI;
+                    break;
+                default:
+                    throw new Error('未知的城市');
+            }
+            const data = await fetchSensorData(areaId);
+            realTimeSensorData.value = processRawSensorData(data);
+            multiAreaSensorData.value = { [areaId]: data };
+        } else {
+            // 使用新的方式获取多区域数据
+            console.log(`获取农场 ${selectedCity.value}-${selectedFarm.value} 的多区域数据，区域IDs:`, areaIds);
+            const multiData = await fetchMultiAreaSensorData(areaIds);
+            multiAreaSensorData.value = multiData;
+
+            // 为了兼容旧代码，将第一个区域的数据设置为realTimeSensorData
+            if (areaIds.length > 0) {
+                const firstAreaId = areaIds[0];
+                realTimeSensorData.value = processRawSensorData(multiData[firstAreaId] || {});
+            }
+
+            console.log('获取多区域传感器数据成功:', multiAreaSensorData.value);
         }
-        const data = await fetchSensorData(areaId);
-        realTimeSensorData.value = Object.fromEntries(
-            Object.entries(data).map(([key, value]) => [
-                key.startsWith('研电赛') ? key.replace('研电赛', '') : key,
-                value.map(sensor => ({
-                    ...sensor,
-                    sensorName: sensor.sensorName.startsWith('研电赛') ? sensor.sensorName.replace('研电赛', '') : sensor.sensorName
-                }))
-            ])
-        );
-        console.log('获取实时传感器数据成功:', realTimeSensorData.value);
     } catch (error) {
-        console.error('获取实时传感器数据失败:', error);
+        console.error('获取传感器数据失败:', error);
         sensorDataError.value = true;
         realTimeSensorData.value = {};
+        multiAreaSensorData.value = {};
     } finally {
         sensorDataLoading.value = false;
     }
+};
+
+// 处理原始传感器数据（去除前缀等）
+const processRawSensorData = (data: Record<string, SensorData[]>): Record<string, SensorData[]> => {
+    return Object.fromEntries(
+        Object.entries(data).map(([key, value]) => [
+            key.startsWith('研电赛') ? key.replace('研电赛', '') : key,
+            value.map(sensor => ({
+                ...sensor,
+                sensorName: sensor.sensorName.startsWith('研电赛') ? sensor.sensorName.replace('研电赛', '') : sensor.sensorName
+            }))
+        ])
+    );
 };
 
 // 新增：切换种植区域选择
@@ -707,10 +755,40 @@ const getSelectedAreaSensors = () => {
     });
 };
 
+// 获取选中区域的传感器数据
+const getAreaSensorData = (areaId: number | null): Record<string, SensorData[]> => {
+    if (!areaId || !selectedCity.value || !selectedFarm.value) return {};
+
+    // 获取当前农场的区域ID配置
+    const farmAreaIds = farmAreaConfigs[selectedCity.value]?.[selectedFarm.value] || [];
+    
+    // 如果没有配置区域ID，返回空对象
+    if (farmAreaIds.length === 0) return {};
+    
+    // 重要：UI上的区域ID与farmAreaIds数组中的索引需要正确匹配
+    // 由于UI上的区域ID是从1开始的，而数组索引是从0开始的
+    // 所以需要将UI区域ID减1来获取正确的数组索引
+    const areaIndex = areaId - 1;
+    
+    // 确保索引在有效范围内
+    if (areaIndex < 0 || areaIndex >= farmAreaIds.length) {
+        console.warn(`区域ID ${areaId} 超出范围，有效范围: 1-${farmAreaIds.length}`);
+        return {};
+    }
+    
+    // 获取对应的真实区域ID
+    const realAreaId = farmAreaIds[areaIndex];
+    console.log(`UI区域ID: ${areaId}, 数组索引: ${areaIndex}, 真实区域ID: ${realAreaId}`);
+    
+    // 从多区域数据中获取该区域的数据
+    const areaData = multiAreaSensorData.value[realAreaId] || {};
+    return processRawSensorData(areaData);
+};
+
 // 修改传感器获取方法，使用真实API数据
 const getWaterSensors = () => {
-    if (!selectedAreaId.value || Object.keys(realTimeSensorData.value).length === 0) {
-        // 如果没有选中区域或没有实时数据，回退到静态数据
+    if (!selectedAreaId.value) {
+        // 如果没有选中区域，回退到静态数据
         const selectedSensors = getSelectedAreaSensors();
         return selectedSensors.filter(point => point.info.includes('湿度')).map(point => ({
             id: point.id,
@@ -719,9 +797,40 @@ const getWaterSensors = () => {
         }));
     }
 
-    // 使用实时数据
+    // 获取选中区域的传感器数据
+    const areaSensorData = getAreaSensorData(selectedAreaId.value);
+
+    if (Object.keys(areaSensorData).length === 0) {
+        // 如果没有该区域的数据，回退到旧方法
+        if (Object.keys(realTimeSensorData.value).length === 0) {
+            // 如果没有实时数据，回退到静态数据
+            const selectedSensors = getSelectedAreaSensors();
+            return selectedSensors.filter(point => point.info.includes('湿度')).map(point => ({
+                id: point.id,
+                name: point.info.split(' - ')[0],
+                value: point.info.split('当前值: ')[1]?.split(' -')[0] || 'N/A'
+            }));
+        }
+
+        // 使用全局实时数据
+        const result: Array<{ id: number, name: string, value: string }> = [];
+        Object.entries(realTimeSensorData.value).forEach(([sensorName, sensorDataArray]) => {
+            sensorDataArray.forEach(data => {
+                if (data.paramName.includes('湿度') || data.paramName.includes('水分')) {
+                    result.push({
+                        id: data.sensorId || Math.random(),
+                        name: data.sensorName,
+                        value: `${data.value}${data.paramSign}`
+                    });
+                }
+            });
+        });
+        return result;
+    }
+
+    // 使用区域特定的实时数据
     const result: Array<{ id: number, name: string, value: string }> = [];
-    Object.entries(realTimeSensorData.value).forEach(([sensorName, sensorDataArray]) => {
+    Object.entries(areaSensorData).forEach(([sensorName, sensorDataArray]) => {
         sensorDataArray.forEach(data => {
             if (data.paramName.includes('湿度') || data.paramName.includes('水分')) {
                 result.push({
@@ -736,7 +845,8 @@ const getWaterSensors = () => {
 };
 
 const getTemperatureSensors = () => {
-    if (!selectedAreaId.value || Object.keys(realTimeSensorData.value).length === 0) {
+    if (!selectedAreaId.value) {
+        // 如果没有选中区域，回退到静态数据
         const selectedSensors = getSelectedAreaSensors();
         return selectedSensors.filter(point => point.info.includes('温度')).map(point => ({
             id: point.id,
@@ -745,8 +855,40 @@ const getTemperatureSensors = () => {
         }));
     }
 
+    // 获取选中区域的传感器数据
+    const areaSensorData = getAreaSensorData(selectedAreaId.value);
+
+    if (Object.keys(areaSensorData).length === 0) {
+        // 如果没有该区域的数据，回退到旧方法
+        if (Object.keys(realTimeSensorData.value).length === 0) {
+            // 如果没有实时数据，回退到静态数据
+            const selectedSensors = getSelectedAreaSensors();
+            return selectedSensors.filter(point => point.info.includes('温度')).map(point => ({
+                id: point.id,
+                name: point.info.split(' - ')[0],
+                value: point.info.split('当前值: ')[1]?.split(' -')[0] || 'N/A'
+            }));
+        }
+
+        // 使用全局实时数据
+        const result: Array<{ id: number, name: string, value: string }> = [];
+        Object.entries(realTimeSensorData.value).forEach(([sensorName, sensorDataArray]) => {
+            sensorDataArray.forEach(data => {
+                if (data.paramName.includes('温度')) {
+                    result.push({
+                        id: data.sensorId || Math.random(),
+                        name: data.sensorName,
+                        value: `${data.value}${data.paramSign}`
+                    });
+                }
+            });
+        });
+        return result;
+    }
+
+    // 使用区域特定的实时数据
     const result: Array<{ id: number, name: string, value: string }> = [];
-    Object.entries(realTimeSensorData.value).forEach(([sensorName, sensorDataArray]) => {
+    Object.entries(areaSensorData).forEach(([sensorName, sensorDataArray]) => {
         sensorDataArray.forEach(data => {
             if (data.paramName.includes('温度')) {
                 result.push({
@@ -761,7 +903,8 @@ const getTemperatureSensors = () => {
 };
 
 const getGasSensors = () => {
-    if (!selectedAreaId.value || Object.keys(realTimeSensorData.value).length === 0) {
+    if (!selectedAreaId.value) {
+        // 如果没有选中区域，回退到静态数据
         const selectedSensors = getSelectedAreaSensors();
         return selectedSensors.filter(point => point.info.includes('CO2')).map(point => ({
             id: point.id,
@@ -770,8 +913,40 @@ const getGasSensors = () => {
         }));
     }
 
+    // 获取选中区域的传感器数据
+    const areaSensorData = getAreaSensorData(selectedAreaId.value);
+
+    if (Object.keys(areaSensorData).length === 0) {
+        // 如果没有该区域的数据，回退到旧方法
+        if (Object.keys(realTimeSensorData.value).length === 0) {
+            // 如果没有实时数据，回退到静态数据
+            const selectedSensors = getSelectedAreaSensors();
+            return selectedSensors.filter(point => point.info.includes('CO2')).map(point => ({
+                id: point.id,
+                name: point.info.split(' - ')[0],
+                value: point.info.split('当前值: ')[1]?.split(' -')[0] || 'N/A'
+            }));
+        }
+
+        // 使用全局实时数据
+        const result: Array<{ id: number, name: string, value: string }> = [];
+        Object.entries(realTimeSensorData.value).forEach(([sensorName, sensorDataArray]) => {
+            sensorDataArray.forEach(data => {
+                if (data.paramName.includes('CO2') || data.paramName.includes('二氧化碳')) {
+                    result.push({
+                        id: data.sensorId || Math.random(),
+                        name: data.sensorName,
+                        value: `${data.value}${data.paramSign}`
+                    });
+                }
+            });
+        });
+        return result;
+    }
+
+    // 使用区域特定的实时数据
     const result: Array<{ id: number, name: string, value: string }> = [];
-    Object.entries(realTimeSensorData.value).forEach(([sensorName, sensorDataArray]) => {
+    Object.entries(areaSensorData).forEach(([sensorName, sensorDataArray]) => {
         sensorDataArray.forEach(data => {
             if (data.paramName.includes('CO2') || data.paramName.includes('二氧化碳')) {
                 result.push({
@@ -786,7 +961,8 @@ const getGasSensors = () => {
 };
 
 const getLightSensors = () => {
-    if (!selectedAreaId.value || Object.keys(realTimeSensorData.value).length === 0) {
+    if (!selectedAreaId.value) {
+        // 如果没有选中区域，回退到静态数据
         const selectedSensors = getSelectedAreaSensors();
         return selectedSensors.filter(point => point.info.includes('光照')).map(point => ({
             id: point.id,
@@ -795,8 +971,40 @@ const getLightSensors = () => {
         }));
     }
 
+    // 获取选中区域的传感器数据
+    const areaSensorData = getAreaSensorData(selectedAreaId.value);
+
+    if (Object.keys(areaSensorData).length === 0) {
+        // 如果没有该区域的数据，回退到旧方法
+        if (Object.keys(realTimeSensorData.value).length === 0) {
+            // 如果没有实时数据，回退到静态数据
+            const selectedSensors = getSelectedAreaSensors();
+            return selectedSensors.filter(point => point.info.includes('光照')).map(point => ({
+                id: point.id,
+                name: point.info.split(' - ')[0],
+                value: point.info.split('当前值: ')[1]?.split(' -')[0] || 'N/A'
+            }));
+        }
+
+        // 使用全局实时数据
+        const result: Array<{ id: number, name: string, value: string }> = [];
+        Object.entries(realTimeSensorData.value).forEach(([sensorName, sensorDataArray]) => {
+            sensorDataArray.forEach(data => {
+                if (data.paramName.includes('光照') || data.paramName.includes('光强')) {
+                    result.push({
+                        id: data.sensorId || Math.random(),
+                        name: data.sensorName,
+                        value: `${data.value}${data.paramSign}`
+                    });
+                }
+            });
+        });
+        return result;
+    }
+
+    // 使用区域特定的实时数据
     const result: Array<{ id: number, name: string, value: string }> = [];
-    Object.entries(realTimeSensorData.value).forEach(([sensorName, sensorDataArray]) => {
+    Object.entries(areaSensorData).forEach(([sensorName, sensorDataArray]) => {
         sensorDataArray.forEach(data => {
             if (data.paramName.includes('光照') || data.paramName.includes('光强')) {
                 result.push({
