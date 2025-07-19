@@ -57,8 +57,8 @@
           您的浏览器不支持视频播放
         </video>
 
-        <!-- 摄像头控制面板  v-if="isStreaming && !error"-->
-        <div class="camera-control-panel">
+        <!-- 摄像头控制面板 -->
+        <div class="camera-control-panel" v-if="isStreaming && !error">
           <div class="control-panel-header">
             <span>摄像头控制</span>
             <el-button type="text" @click="toggleControlPanel">
@@ -143,7 +143,7 @@
             </div>
             <div class="speed-controls">
               <span>速度</span>
-              <el-radio-group v-model="controlSpeed" size="small">
+              <el-radio-group v-model="controlSpeed" size="small" :default-value="50">
                 <el-radio-button :label="10">1</el-radio-button>
                 <el-radio-button :label="30">3</el-radio-button>
                 <el-radio-button :label="50">5</el-radio-button>
@@ -572,11 +572,10 @@ const controlCamera = async (direction: string) => {
       channel_id: "34020000001320000001_34020000001320000001"
     }
 
-    // 这里应该调用实际的摄像头控制API
     console.log('控制摄像头:', params1)
     ElMessage.success(`摄像头控制: ${direction}, 速度: ${controlSpeed.value}`)
 
-    // 模拟API调用
+    // API调用
     const response1 = await axios.post(
       '/easygbc/devices/34020000001320000001/ptz/start',
       params1,
@@ -586,6 +585,8 @@ const controlCamera = async (direction: string) => {
         }
       }
     )
+    // 等待20ms，避免过快导致摄像头没有移动
+    await new Promise(resolve => setTimeout(resolve, 20))
     const response2 = await axios.post(
       '/easygbc/devices/34020000001320000001/ptz/stop',
       params2,
@@ -607,12 +608,6 @@ const controlCamera = async (direction: string) => {
   }
 }
 
-const handleZoomChange = (value: number) => {
-  // 处理缩放级别变化
-  console.log('缩放级别变更为:', value)
-  // 这里应该调用实际的摄像头缩放API
-  // controlCamera('zoom', { level: value })
-}
 </script>
 
 <style scoped>
@@ -915,32 +910,37 @@ const handleZoomChange = (value: number) => {
   margin-bottom: 10px;
   box-shadow: 0 1px 5px rgba(0, 0, 0, 0.1);
   transition: all 0.3s ease;
-}
 
-.zoom-controls:hover,
-.focus-controls:hover,
-.iris-controls:hover {
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-}
+  /* 按钮样式 */
+  .el-button {
+    background-color: #e9f5ff;
+    color: #409eff;
+    border: none;
+    border-radius: 50%;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s ease;
+  }
 
-/* 按钮样式 */
-.el-button {
-  background-color: #e9f5ff;
-  color: #409eff;
-  border: none;
-  border-radius: 50%;
-  width: 32px;
-  height: 32px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.3s ease;
+  /* 图标样式 */
+  .el-icon {
+    font-size: 16px;
+  }
 }
 
 .el-button:hover {
   background-color: #409eff;
   color: white;
   transform: scale(1.05);
+}
+
+.zoom-controls:hover,
+.focus-controls:hover,
+.iris-controls:hover {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
 
 /* 文字样式 */
@@ -953,11 +953,6 @@ const handleZoomChange = (value: number) => {
   margin: 0 10px;
 }
 
-/* 图标样式 */
-.el-icon {
-  font-size: 16px;
-}
-
 /* 移动端样式 */
 @media (max-width: 600px) {
 
@@ -965,11 +960,11 @@ const handleZoomChange = (value: number) => {
   .focus-controls,
   .iris-controls {
     padding: 6px 12px;
-  }
 
-  .el-button {
-    width: 28px;
-    height: 28px;
+    .el-button {
+      width: 28px;
+      height: 28px;
+    }
   }
 
   .zoom-controls span,
