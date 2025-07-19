@@ -60,21 +60,21 @@
                 <!-- 种植区域列表 -->
                 <div class="area-list-container card-shadow">
                     <div class="area-list">
-                        <div v-for="area in areas" :key="area.id" class="area-item"
-                            :class="{ 'area-item-selected': selectedAreaId === area.id }"
-                            @click="toggleAreaSelection(area.id)">
+                        <div v-for="area in getFarmSensorIds" :key="area" class="area-item"
+                            :class="{ 'area-item-selected': selectedAreaId === area }"
+                            @click="toggleAreaSelection(area)">
                             <div class="area-header">
                                 <div class="area-indicator"></div>
-                                <div class="area-name">{{ area.info.split(' - ')[0] }}</div>
+                                <div class="area-name">传感器 {{ area }}</div>
                                 <div class="area-toggle-icon">
-                                    <el-icon :class="{ 'rotated': selectedAreaId === area.id }">
+                                    <el-icon :class="{ 'rotated': selectedAreaId === area }">
                                         <ArrowRight />
                                     </el-icon>
                                 </div>
                             </div>
 
                             <!-- 传感器数据展开区域 -->
-                            <div v-if="selectedAreaId === area.id" class="sensor-data-container">
+                            <div v-if="selectedAreaId === area" class="sensor-data-container">
                                 <div class="sensor-content">
                                     <!-- 水分传感器 -->
                                     <div v-if="getWaterSensors().length > 0" class="sensor-section">
@@ -317,7 +317,7 @@ const cities = ref([{ code: 'puning', name: '普宁市' }, { code: 'xinfeng', na
 // 农场区域ID配置
 const farmAreaConfigs: Record<string, Record<number, number[]>> = {
     puning: {
-        1: [103, 105, 106, 107], // 普宁农场1的四个区域ID
+        1: [103, 105, 106, 107, 111, 113, 150, 151, 152, 155, 158, 161], // 普宁农场1的四个区域ID
         2: [36, 37],        // 普宁农场2的两个区域ID
         3: [38]             // 普宁农场3的一个区域ID
     },
@@ -340,18 +340,18 @@ const farmConfigs = ref<FarmConfigs>({
         ],
         data: {
             1: {
-                imageUrl: new URL('@/assets/pn1.jpg', import.meta.url).href,
+                imageUrl: new URL('@/assets/puning/pn1.png', import.meta.url).href,
                 areas: [
-                    { id: 1, xPercent: 15, yPercent: 15, widthPercent: 20, heightPercent: 20, info: '东北区 - 面积: 2.5公顷 - 种植品种: 粉果青梅 - 种植日期: 2024-03-15', color: 'rgba(76, 175, 80, 0.3)' },
-                    { id: 2, xPercent: 45, yPercent: 15, widthPercent: 20, heightPercent: 20, info: '东南区 - 面积: 3.2公顷 - 种植品种: 黄果青梅 - 种植日期: 2024-04-02', color: 'rgba(76, 175, 80, 0.3)' },
-                    { id: 3, xPercent: 15, yPercent: 45, widthPercent: 20, heightPercent: 20, info: '西北区 - 面积: 2.8公顷 - 种植品种: 红心青梅 - 种植日期: 2024-03-20', color: 'rgba(76, 175, 80, 0.3)' },
-                    { id: 4, xPercent: 45, yPercent: 45, widthPercent: 20, heightPercent: 20, info: '西南区 - 面积: 3.0公顷 - 种植品种: 大果青梅 - 种植日期: 2024-04-10', color: 'rgba(76, 175, 80, 0.3)' },
+                    // { id: 1, xPercent: 15, yPercent: 15, widthPercent: 20, heightPercent: 20, info: '东北区 - 面积: 2.5公顷 - 种植品种: 粉果青梅 - 种植日期: 2024-03-15', color: 'rgba(76, 175, 80, 0.3)' },
+                    // { id: 2, xPercent: 45, yPercent: 15, widthPercent: 20, heightPercent: 20, info: '东南区 - 面积: 3.2公顷 - 种植品种: 黄果青梅 - 种植日期: 2024-04-02', color: 'rgba(76, 175, 80, 0.3)' },
+                    // { id: 3, xPercent: 15, yPercent: 45, widthPercent: 20, heightPercent: 20, info: '西北区 - 面积: 2.8公顷 - 种植品种: 红心青梅 - 种植日期: 2024-03-20', color: 'rgba(76, 175, 80, 0.3)' },
+                    // { id: 4, xPercent: 45, yPercent: 45, widthPercent: 20, heightPercent: 20, info: '西南区 - 面积: 3.0公顷 - 种植品种: 大果青梅 - 种植日期: 2024-04-10', color: 'rgba(76, 175, 80, 0.3)' },
                 ],
                 points: [
-                    { id: 1, xPercent: 25, yPercent: 25, info: 'N合1传感器 #NS001 - 当前值: 多参数 - 电池: 90% - 上次维护: 2024-06-01', color: 'rgba(33, 150, 243, 1)' },
-                    { id: 2, xPercent: 55, yPercent: 25, info: 'N合1传感器 #NS002 - 当前值: 多参数 - 电池: 85% - 上次维护: 2024-06-02', color: 'rgba(33, 150, 243, 1)' },
-                    { id: 3, xPercent: 25, yPercent: 55, info: 'N合1传感器 #NS003 - 当前值: 多参数 - 电池: 92% - 上次维护: 2024-06-03', color: 'rgba(33, 150, 243, 1)' },
-                    { id: 4, xPercent: 55, yPercent: 55, info: 'N合1传感器 #NS004 - 当前值: 多参数 - 电池: 88% - 上次维护: 2024-06-04', color: 'rgba(33, 150, 243, 1)' },
+                    // { id: 1, xPercent: 25, yPercent: 25, info: 'N合1传感器 #NS001 - 当前值: 多参数 - 电池: 90% - 上次维护: 2024-06-01', color: 'rgba(33, 150, 243, 1)' },
+                    // { id: 2, xPercent: 55, yPercent: 25, info: 'N合1传感器 #NS002 - 当前值: 多参数 - 电池: 85% - 上次维护: 2024-06-02', color: 'rgba(33, 150, 243, 1)' },
+                    // { id: 3, xPercent: 25, yPercent: 55, info: 'N合1传感器 #NS003 - 当前值: 多参数 - 电池: 92% - 上次维护: 2024-06-03', color: 'rgba(33, 150, 243, 1)' },
+                    // { id: 4, xPercent: 55, yPercent: 55, info: 'N合1传感器 #NS004 - 当前值: 多参数 - 电池: 88% - 上次维护: 2024-06-04', color: 'rgba(33, 150, 243, 1)' },
                 ]
             },
             2: {
@@ -661,6 +661,13 @@ const multiAreaSensorData = ref<MultiAreaSensorData>({});
 const sensorDataLoading = ref(false);
 const sensorDataError = ref(false);
 
+// 获取农场的传感器id
+const getFarmSensorIds = computed(() => {
+    if (!selectedCity.value || !selectedFarm.value) return;
+    const areaIds = farmAreaConfigs[selectedCity.value]?.[selectedFarm.value] || [];
+    return areaIds;
+})
+
 // 获取实时传感器数据
 const loadRealTimeSensorData = async () => {
     if (!selectedCity.value || !selectedFarm.value) return;
@@ -759,29 +766,8 @@ const getSelectedAreaSensors = () => {
 const getAreaSensorData = (areaId: number | null): Record<string, SensorData[]> => {
     if (!areaId || !selectedCity.value || !selectedFarm.value) return {};
 
-    // 获取当前农场的区域ID配置
-    const farmAreaIds = farmAreaConfigs[selectedCity.value]?.[selectedFarm.value] || [];
-    
-    // 如果没有配置区域ID，返回空对象
-    if (farmAreaIds.length === 0) return {};
-    
-    // 重要：UI上的区域ID与farmAreaIds数组中的索引需要正确匹配
-    // 由于UI上的区域ID是从1开始的，而数组索引是从0开始的
-    // 所以需要将UI区域ID减1来获取正确的数组索引
-    const areaIndex = areaId - 1;
-    
-    // 确保索引在有效范围内
-    if (areaIndex < 0 || areaIndex >= farmAreaIds.length) {
-        console.warn(`区域ID ${areaId} 超出范围，有效范围: 1-${farmAreaIds.length}`);
-        return {};
-    }
-    
-    // 获取对应的真实区域ID
-    const realAreaId = farmAreaIds[areaIndex];
-    console.log(`UI区域ID: ${areaId}, 数组索引: ${areaIndex}, 真实区域ID: ${realAreaId}`);
-    
     // 从多区域数据中获取该区域的数据
-    const areaData = multiAreaSensorData.value[realAreaId] || {};
+    const areaData = multiAreaSensorData.value[areaId] || {};
     return processRawSensorData(areaData);
 };
 
