@@ -56,6 +56,102 @@
           playsinline>
           您的浏览器不支持视频播放
         </video>
+
+        <!-- 摄像头控制面板  v-if="isStreaming && !error"-->
+        <div class="camera-control-panel">
+          <div class="control-panel-header">
+            <span>摄像头控制</span>
+            <el-button type="text" @click="toggleControlPanel">
+              <el-icon>
+                <Close v-if="showControlPanel" />
+                <Setting v-else />
+              </el-icon>
+            </el-button>
+          </div>
+          <div class="control-panel-content" v-show="showControlPanel">
+            <div class="direction-controls">
+              <div class="direction-row">
+                <el-button @click="controlCamera('TOP')" circle>
+                  <el-icon>
+                    <ArrowUp />
+                  </el-icon>
+                </el-button>
+              </div>
+              <div class="direction-row">
+                <el-button @click="controlCamera('LEFT')" circle>
+                  <el-icon>
+                    <ArrowLeft />
+                  </el-icon>
+                </el-button>
+                <el-button circle>
+                  <el-icon>
+                    <Aim />
+                  </el-icon>
+                </el-button>
+                <el-button @click="controlCamera('RIGHT')" circle>
+                  <el-icon>
+                    <ArrowRight />
+                  </el-icon>
+                </el-button>
+              </div>
+              <div class="direction-row">
+                <el-button @click="controlCamera('DOWN')" circle>
+                  <el-icon>
+                    <ArrowDown />
+                  </el-icon>
+                </el-button>
+              </div>
+            </div>
+            <div class="zoom-controls">
+              <el-button @click="controlCamera('ZOOM_IN')">
+                <el-icon>
+                  <ZoomIn />
+                </el-icon>
+              </el-button>
+              <span>变倍</span>
+              <el-button @click="controlCamera('ZOOM_OUT')">
+                <el-icon>
+                  <ZoomOut />
+                </el-icon>
+              </el-button>
+            </div>
+            <div class="focus-controls">
+              <el-button @click="controlCamera('FOCUS_IN')">
+                <el-icon>
+                  <Aim />
+                </el-icon>
+              </el-button>
+              <span>变焦</span>
+              <el-button @click="controlCamera('FOCUS_OUT')">
+                <el-icon>
+                  <Aim />
+                </el-icon>
+              </el-button>
+            </div>
+            <div class="iris-controls">
+              <el-button @click="controlCamera('IRIS_IN')">
+                <el-icon>
+                  <Setting />
+                </el-icon>
+              </el-button>
+              <span>光圈</span>
+              <el-button @click="controlCamera('IRIS_OUT')">
+                <el-icon>
+                  <Setting />
+                </el-icon>
+              </el-button>
+            </div>
+            <div class="speed-controls">
+              <span>速度</span>
+              <el-radio-group v-model="controlSpeed" size="small">
+                <el-radio-button :label="10">1</el-radio-button>
+                <el-radio-button :label="30">3</el-radio-button>
+                <el-radio-button :label="50">5</el-radio-button>
+                <el-radio-button :label="80">8</el-radio-button>
+              </el-radio-group>
+            </div>
+          </div>
+        </div>
       </div>
 
       <!-- 检测结果预览区域 -->
@@ -126,9 +222,10 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue'
 import { ElMessage, ElDialog } from 'element-plus'
-import { VideoPlay, VideoPause, FullScreen, VideoCamera, Warning, Loading } from '@element-plus/icons-vue'
+import { VideoPlay, VideoPause, FullScreen, VideoCamera, Warning, Loading, Setting, Close, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, Aim, ZoomIn, ZoomOut, ArrowDown as DropdownArrow } from '@element-plus/icons-vue'
 import flvjs from 'flv.js'
 import { tempDetect } from '@/services/image'
+import axios from 'axios'
 
 // 类型声明
 declare module 'flv.js' {
@@ -184,6 +281,12 @@ const originImage = ref('')
 const resultImage = ref('')
 const showImageDialog = ref(false)
 const currentViewImage = ref('')
+
+// 摄像头控制相关状态
+const showControlPanel = ref(false)
+const zoomLevel = ref(5)
+const controlSpeed = ref(3)
+const deviceToken = ref('')
 
 const startStream = async () => {
   if (!flvjs.isSupported()) {
@@ -437,6 +540,79 @@ onMounted(() => {
 onUnmounted(() => {
   stopStream()
 })
+
+// 摄像头控制相关函数
+const toggleControlPanel = () => {
+  showControlPanel.value = !showControlPanel.value
+}
+
+const controlCamera = async (direction: string) => {
+  // if (!isStreaming.value) return
+  if (!deviceToken.value) {
+    const loginParams = {
+      username: "test_account",
+      password: "c1cccc994a7f647e5f16d9b7e98471c8566240616b25f756e44c9ce8fe2d903b",
+      captcha: "",
+      captcha_id: 1
+    }
+    const loginResponse = await axios.post('/easygbc/login', loginParams)
+    deviceToken.value = loginResponse.data.token
+  }
+
+  try {
+    // 构建控制参数
+    const params1 = {
+      direction,
+      speed: controlSpeed.value,
+      channel_id: "34020000001320000001_34020000001320000001"
+    }
+    const params2 = {
+      direction,
+      speed: 0,
+      channel_id: "34020000001320000001_34020000001320000001"
+    }
+
+    // 这里应该调用实际的摄像头控制API
+    console.log('控制摄像头:', params1)
+    ElMessage.success(`摄像头控制: ${direction}, 速度: ${controlSpeed.value}`)
+
+    // 模拟API调用
+    const response1 = await axios.post(
+      '/easygbc/devices/34020000001320000001/ptz/start',
+      params1,
+      {
+        headers: {
+          'Authorization': `Basic dGVzdF9hY2NvdW50OnRlc3RfYWNjb3VudA==`
+        }
+      }
+    )
+    const response2 = await axios.post(
+      '/easygbc/devices/34020000001320000001/ptz/stop',
+      params2,
+      {
+        headers: {
+          'Authorization': `Bearer ${deviceToken.value}`
+        }
+      }
+    )
+
+    if (response1.status === 200) {
+      ElMessage.success(`摄像头控制: ${direction}成功`)
+    } else {
+      ElMessage.error(response1.data.msg || '控制失败')
+    }
+  } catch (error) {
+    console.error('摄像头控制失败:', error)
+    ElMessage.error('摄像头控制失败，请重试')
+  }
+}
+
+const handleZoomChange = (value: number) => {
+  // 处理缩放级别变化
+  console.log('缩放级别变更为:', value)
+  // 这里应该调用实际的摄像头缩放API
+  // controlCamera('zoom', { level: value })
+}
 </script>
 
 <style scoped>
@@ -683,6 +859,138 @@ onUnmounted(() => {
   display: none;
 }
 
+/* 摄像头控制面板样式 */
+.camera-control-panel {
+  position: absolute;
+  bottom: 20px;
+  right: 20px;
+  background-color: rgba(0, 0, 0, 0.7);
+  border-radius: 8px;
+  padding: 10px;
+  width: 250px;
+  color: white;
+  z-index: 10;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  transition: all 0.3s ease;
+}
+
+.control-panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.control-panel-content {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.direction-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+.direction-row {
+  display: flex;
+  gap: 5px;
+  justify-content: center;
+}
+
+/* 基本样式 */
+.zoom-controls,
+.focus-controls,
+.iris-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background-color: #f5f7fa;
+  border-radius: 4px;
+  padding: 8px 15px;
+  margin-bottom: 10px;
+  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.1);
+  transition: all 0.3s ease;
+}
+
+.zoom-controls:hover,
+.focus-controls:hover,
+.iris-controls:hover {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+/* 按钮样式 */
+.el-button {
+  background-color: #e9f5ff;
+  color: #409eff;
+  border: none;
+  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.3s ease;
+}
+
+.el-button:hover {
+  background-color: #409eff;
+  color: white;
+  transform: scale(1.05);
+}
+
+/* 文字样式 */
+.zoom-controls span,
+.focus-controls span,
+.iris-controls span {
+  font-size: 14px;
+  font-weight: 500;
+  color: #303133;
+  margin: 0 10px;
+}
+
+/* 图标样式 */
+.el-icon {
+  font-size: 16px;
+}
+
+/* 移动端样式 */
+@media (max-width: 600px) {
+
+  .zoom-controls,
+  .focus-controls,
+  .iris-controls {
+    padding: 6px 12px;
+  }
+
+  .el-button {
+    width: 28px;
+    height: 28px;
+  }
+
+  .zoom-controls span,
+  .focus-controls span,
+  .iris-controls span {
+    font-size: 13px;
+    margin: 0 8px;
+  }
+}
+
+.speed-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+}
+
+.speed-controls span {
+  font-size: 14px;
+}
+
 /* 响应式设计 */
 @media (max-width: 768px) {
   .video-header {
@@ -716,6 +1024,12 @@ onUnmounted(() => {
   .image-item {
     flex: 1;
     min-width: 120px;
+  }
+
+  .camera-control-panel {
+    width: 200px;
+    bottom: 10px;
+    right: 10px;
   }
 }
 </style>
