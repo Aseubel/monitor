@@ -37,6 +37,14 @@ interface TempDetectResponse {
   originImage: string; // base64 编码
   resultImage: string | null; // base64 编码
   hasVirus: boolean;
+  detectResults: DetectResult[]; // 检测结果数组
+}
+
+export interface DetectResult {
+  classCode: number;
+  className: string;
+  confidence: number;
+  bbox: number[];
 }
 
 /**
@@ -120,4 +128,11 @@ export const fetchAllImages = (params: {
     method: "get",
     params,
   });
+};
+
+export const CODE_PEST_NAME_MAP: Record<number, string> = {
+  0: "未知",
+  1: "叶瘤病(Leaf smut)",
+  2: "细菌叶斑病(Bacteria Leaf Blight)",
+  3: "褐斑病(Brown Spot)",
 };

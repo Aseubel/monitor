@@ -23,7 +23,7 @@
         </el-button>
         <el-button type="success" @click="detectPest" :disabled="!isStreaming || error || isDetecting"
           :loading="isDetecting">
-          害虫检测
+          虫害检测
         </el-button>
       </div>
     </div>
@@ -163,7 +163,7 @@
             <Warning v-if="detectionResult.hasVirus" />
             <VideoCamera v-else />
           </el-icon>
-          <span>{{ detectionResult.hasVirus ? '发现害虫' : '未发现害虫' }}</span>
+          <span>{{ detectionResult.hasVirus ? '警告！可能发现虫害' : '未发现虫害' }}</span>
         </div>
         <div class="detection-images">
           <div class="image-item">
@@ -209,7 +209,26 @@
     <!-- 图片查看对话框 -->
     <el-dialog v-model="showImageDialog" title="图片查看" width="80%" center>
       <div class="image-dialog">
-        <img :src="currentViewImage" alt="查看图片" class="full-image" />
+        <div class="image-wrapper">
+          <img :src="currentViewImage" alt="查看图片" class="full-image" />
+        </div>
+        <div class="image-description">
+          <h3>一共发现 {{ finalResults.length }} 处病虫害</h3>
+          <div v-for="(group, index) in finalResults" :key="index">
+            <p>{{ group[0].className }} 发现 {{ group.length }} 处：</p>
+            <ul>
+              <li v-for="(item, i) in group" :key="i">
+                {{ i + 1 }} ->
+                <span :style="{
+                  color: item.confidence > 75 ? 'red' :
+                    item.confidence > 45 ? 'orange' : 'green'
+                }">
+                  {{ item.confidence }}%
+                </span>
+              </li>
+            </ul>
+          </div>
+        </div>
       </div>
       <template #footer>
         <el-button @click="downloadImage" type="primary">下载图片</el-button>
@@ -220,12 +239,66 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue'
+import { computed, ref, onMounted, onUnmounted } from 'vue'
 import { ElMessage, ElDialog } from 'element-plus'
 import { VideoPlay, VideoPause, FullScreen, VideoCamera, Warning, Loading, Setting, Close, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, Aim, ZoomIn, ZoomOut, ArrowDown as DropdownArrow } from '@element-plus/icons-vue'
 import flvjs from 'flv.js'
-import { tempDetect } from '@/services/image'
+import { tempDetect, CODE_PEST_NAME_MAP } from '@/services/image'
 import axios from 'axios'
+import type { DetectResult } from '@/services/image'
+
+const detectResults = ref<DetectResult[]>([
+  {
+    classCode: 1,
+    className: 'pest1',
+    confidence: 0.8,
+    bbox: [100, 100, 200, 200]
+  },
+  {
+    classCode: 2,
+    className: 'pest2',
+    confidence: 0.9,
+    bbox: [300, 300, 400, 400]
+  },
+  {
+    classCode: 1,
+    className: 'pest1',
+    confidence: 0.6,
+    bbox: [100, 100, 200, 600]
+  },
+  {
+    classCode: 2,
+    className: 'pest2',
+    confidence: 0.5,
+    bbox: [200, 100, 400, 400]
+  }, {
+    classCode: 2,
+    className: 'pest2',
+    confidence: 0.2,
+    bbox: [200, 100, 400, 400]
+  }
+])
+const finalResults = computed(() => {
+  detectResults.value.forEach(item => {
+    item.className = CODE_PEST_NAME_MAP[item.classCode]
+  })
+  const grouped: { [key: string]: DetectResult[] } = detectResults.value.reduce((acc: { [key: string]: DetectResult[] }, item) => {
+    if (!acc[item.className]) {
+      acc[item.className] = []
+    }
+    acc[item.className].push({
+      ...item,
+      confidence: parseFloat((item.confidence * 100).toFixed(2))
+    })
+    return acc
+  }, {})
+
+  return Object.values(grouped).map(group =>
+    group.sort((a, b) => b.confidence - a.confidence)
+  )
+})
+const testShowImageDialog = ref(true)
+const testImage = new URL('@/assets/puning/pn1.png', import.meta.url).href
 
 // 类型声明
 declare module 'flv.js' {
@@ -489,6 +562,12 @@ const detectPest = async () => {
         if (response.code === 200 && response.data) {
           detectionResult.value = response.data
 
+          // 获取检测到的虫害结果
+          detectResults.value = detectionResult.value.detectResults
+          detectResults.value.forEach(item => {
+            item.className = CODE_PEST_NAME_MAP[item.classCode]
+          })
+
           // 创建原始图片URL
           originImage.value = response.data.originImage
 
@@ -497,7 +576,7 @@ const detectPest = async () => {
             resultImage.value = response.data.resultImage
           }
 
-          ElMessage.success(`检测完成：${response.data.hasVirus ? '发现害虫' : '未发现害虫'}`)
+          ElMessage.success(`检测完成：${response.data.hasVirus ? '警告！可能发现虫害' : '未发现虫害'}`)
         } else {
           ElMessage.error('检测失败，请重试')
         }
@@ -510,8 +589,8 @@ const detectPest = async () => {
     }, 'image/jpeg', 1.0)
 
   } catch (err) {
-    console.error('害虫检测失败:', err)
-    ElMessage.error('害虫检测失败，请重试')
+    console.error('虫害检测失败:', err)
+    ElMessage.error('虫害检测失败，请重试')
     isDetecting.value = false
   }
 }
@@ -611,6 +690,45 @@ const controlCamera = async (direction: string) => {
 </script>
 
 <style scoped>
+.image-dialog {
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
+}
+
+.image-wrapper {
+  flex: 1;
+  min-width: 0;
+}
+
+.full-image {
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+  object-fit: contain;
+}
+
+.image-description {
+  width: 250px;
+  padding: 20px;
+  background: #f5f7fa;
+  border-radius: 8px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
+}
+
+.image-description h3 {
+  margin: 0 0 15px 0;
+  color: #303133;
+  font-size: 18px;
+}
+
+.image-description p {
+  margin: 0;
+  color: #606266;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
 .video-container {
   padding: 20px;
   background-color: white;
@@ -718,15 +836,11 @@ const controlCamera = async (direction: string) => {
 
 .image-wrapper {
   position: relative;
-  cursor: pointer;
-  border-radius: 6px;
+  /* cursor: pointer; */
+  /* border-radius: 6px; */
   overflow: hidden;
   transition: transform 0.2s;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-}
-
-.image-wrapper:hover {
-  transform: scale(1.02);
+  /* box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1); */
 }
 
 .detection-image {
