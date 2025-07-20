@@ -205,7 +205,7 @@
                         @click.stop="showSensorInfo(point)" @mouseover="hoveredItem = { type: 'point', id: point.id }"
                         @mouseleave="hoveredItem = null" class="point-marker" v-show="showSensorLayer">
                         <div v-if="isHovered('point', point.id)" class="tooltip">{{ point.info.split(' - ')[0]
-                            }}</div>
+                        }}</div>
                     </div>
                 </div>
 
@@ -334,7 +334,7 @@ const farmAreaConfigs: Record<string, Record<number, number[]>> = {
 const farmConfigs = ref<FarmConfigs>({
     puning: {
         farms: [
-            { id: 1, name: '农场1' },
+            { id: 1, name: '船埔镇吉告村' },
             { id: 2, name: '农场2' },
             { id: 3, name: '农场3' }
         ],
