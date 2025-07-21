@@ -45,7 +45,7 @@
                 <template #default="scope">
                     <span v-if="scope.row.status === 'success' && scope.row.result">
                         <el-tag :type="scope.row.result.hasVirus ? 'danger' : 'success'" size="small">
-                            {{ scope.row.result.hasVirus ? '检测到虫害' : '未检测到虫害' }}
+                            {{ scope.row.result.hasVirus ? '可能检测到虫害' : '未检测到虫害' }}
                         </el-tag>
                         <!-- 修改结果图的显示方式 -->
                         <el-image v-if="scope.row.result.resultUrl"

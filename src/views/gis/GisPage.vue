@@ -317,8 +317,8 @@ const cities = ref([{ code: 'puning', name: '普宁市' }, { code: 'xinfeng', na
 // 农场区域ID配置
 const farmAreaConfigs: Record<string, Record<number, number[]>> = {
     puning: {
-        1: [103, 105, 106, 107, 111, 113, 150, 151, 152, 155, 158, 161], // 普宁农场1的四个区域ID
-        2: [36, 37],        // 普宁农场2的两个区域ID
+        1: [103, 105, 111, 113, 150, 151, 152, 155, 158, 161], // 普宁农场1的四个区域ID
+        2: [104, 106, 107, 112, 115, 153],        // 普宁农场2的两个区域ID
         3: [38]             // 普宁农场3的一个区域ID
     },
     hengli: {
@@ -335,7 +335,7 @@ const farmConfigs = ref<FarmConfigs>({
     puning: {
         farms: [
             { id: 1, name: '船埔镇吉告村' },
-            { id: 2, name: '农场2' },
+            { id: 2, name: '茶园' },
             { id: 3, name: '农场3' }
         ],
         data: {
@@ -355,16 +355,16 @@ const farmConfigs = ref<FarmConfigs>({
                 ]
             },
             2: {
-                imageUrl: new URL('@/assets/puning/pn1.png', import.meta.url).href, // 暂时使用同一张图片
+                imageUrl: new URL('@/assets/puning/pn2.png', import.meta.url).href, // 暂时使用同一张图片
                 areas: [
-                    { id: 1, xPercent: 15, yPercent: 20, widthPercent: 25, heightPercent: 20, info: '普宁农场2-A区 - 面积: 3.8公顷 - 种植品种: 樱桃青梅 - 种植日期: 2024-02-20', color: 'rgba(76, 175, 80, 0.3)' },
-                    { id: 2, xPercent: 45, yPercent: 35, widthPercent: 22, heightPercent: 25, info: '普宁农场2-B区 - 面积: 4.1公顷 - 种植品种: 大果青梅 - 种植日期: 2024-03-10', color: 'rgba(76, 175, 80, 0.3)' },
+                    // { id: 1, xPercent: 15, yPercent: 20, widthPercent: 25, heightPercent: 20, info: '普宁农场2-A区 - 面积: 3.8公顷 - 种植品种: 樱桃青梅 - 种植日期: 2024-02-20', color: 'rgba(76, 175, 80, 0.3)' },
+                    // { id: 2, xPercent: 45, yPercent: 35, widthPercent: 22, heightPercent: 25, info: '普宁农场2-B区 - 面积: 4.1公顷 - 种植品种: 大果青梅 - 种植日期: 2024-03-10', color: 'rgba(76, 175, 80, 0.3)' },
                 ],
                 points: [
-                    { id: 1, xPercent: 20, yPercent: 25, info: '土壤湿度传感器 #S101 - 当前值: 38% - 电池: 88%', color: 'rgba(33, 150, 243, 1)' },
-                    { id: 2, xPercent: 30, yPercent: 30, info: '温度传感器 #T101 - 当前值: 26.2°C - 电池: 92%', color: 'rgba(244, 67, 54, 1)' },
-                    { id: 3, xPercent: 50, yPercent: 40, info: '光照传感器 #L101 - 当前值: 72000lux - 电池: 85%', color: 'rgba(255, 235, 59, 1)' },
-                    { id: 4, xPercent: 55, yPercent: 50, info: 'CO2浓度传感器 #C101 - 当前值: 420ppm - 电池: 90%', color: 'rgba(76, 175, 80, 1)' },
+                    // { id: 1, xPercent: 20, yPercent: 25, info: '土壤湿度传感器 #S101 - 当前值: 38% - 电池: 88%', color: 'rgba(33, 150, 243, 1)' },
+                    // { id: 2, xPercent: 30, yPercent: 30, info: '温度传感器 #T101 - 当前值: 26.2°C - 电池: 92%', color: 'rgba(244, 67, 54, 1)' },
+                    // { id: 3, xPercent: 50, yPercent: 40, info: '光照传感器 #L101 - 当前值: 72000lux - 电池: 85%', color: 'rgba(255, 235, 59, 1)' },
+                    // { id: 4, xPercent: 55, yPercent: 50, info: 'CO2浓度传感器 #C101 - 当前值: 420ppm - 电池: 90%', color: 'rgba(76, 175, 80, 1)' },
                 ]
             },
             3: {

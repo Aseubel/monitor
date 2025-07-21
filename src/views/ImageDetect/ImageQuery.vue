@@ -23,8 +23,8 @@
                 <el-select v-model="pestType" style="max-width: 20%;" placeholder="请选择虫害类型"
                     :disabled="!isFarmAreaSelected" @change="handlePestTypeChange">
                     <el-option label="全部" :value="0" />
-                    <el-option label="无害虫" :value="1" />
-                    <el-option label="有害虫" :value="2" />
+                    <el-option label="无虫害" :value="1" />
+                    <el-option label="可能有虫害" :value="2" />
                 </el-select>
                 <el-button type="primary" @click="handleQuery" :loading="querying"
                     :disabled="!isFarmAreaSelected">查询</el-button>
@@ -34,7 +34,7 @@
                 <div v-for="(group, groupIndex) in imageGroups" :key="groupIndex" class="image-group">
                     <div class="group-header">
                         <el-tag :type="hasPest(group) ? 'danger' : 'success'" size="small" effect="dark">
-                            {{ hasPest(group) ? '检测到虫害' : '未检测到虫害' }}
+                            {{ hasPest(group) ? '可能检测到虫害' : '未检测到虫害' }}
                         </el-tag>
                     </div>
                     <div class="image-container">
