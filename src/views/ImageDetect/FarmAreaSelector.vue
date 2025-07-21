@@ -1,14 +1,14 @@
 <template>
     <div class="farm-area-selector">
         <el-form :inline="true" label-width="auto">
-            <el-form-item label="选择农场">
-                <el-select v-model="selectedFarmValue" placeholder="请选择农场" @change="handleFarmChange" clearable
+            <el-form-item label="选择地区">
+                <el-select v-model="selectedFarmValue" placeholder="请选择地区" @change="handleFarmChange" clearable
                     style="width: 200px;">
                     <el-option v-for="item in farmOptions" :key="item.value" :label="item.label" :value="item.value" />
                 </el-select>
             </el-form-item>
-            <el-form-item label="选择区域">
-                <el-select v-model="selectedAreaValue" placeholder="请选择区域" :disabled="!selectedFarmValue"
+            <el-form-item label="选择农场">
+                <el-select v-model="selectedAreaValue" placeholder="请选择农场" :disabled="!selectedFarmValue"
                     @change="handleAreaChange" clearable style="width: 200px;">
                     <el-option v-for="item in areaOptions" :key="item.value" :label="item.label" :value="item.value" />
                 </el-select>
@@ -33,37 +33,29 @@ import { onMounted } from 'vue';
 // });
 
 const areas: { value: string; label: string }[] = [
-    { value: '区域一', label: '区域一' },
-    { value: '区域二', label: '区域二' },
-    { value: '区域三', label: '区域三' },
+    { value: '农场1', label: '农场1' },
+    { value: '农场2', label: '农场2' },
+    { value: '农场3', label: '农场3' },
 ]
 
 // 在实际应用中，这些数据可能来自 API
 const farmData: Record<string, { label: string; areas: { value: string; label: string }[] }> = {
-    // '华师': {
-    //     label: '华师',
-    //     areas: areas,
-    // },
-    // '韶光有线': {
-    //     label: '韶光有线',
-    //     areas: areas,
-    // },
-    // '实验室': {
-    //     label: '实验室',
-    //     areas: [], // 假设这个农场没有区域
-    // },
     '普宁': {
         label: '普宁',
-        areas: areas,
+        areas: [
+            { value: '船埔镇吉告村', label: '船埔镇吉告村' },
+            { value: '农场2', label: '农场2' },
+            { value: '农场3', label: '农场3' },
+        ],
     },
     '新丰': {
         label: '新丰',
         areas: areas,
     },
-    // '东莞': {
-    //     label: '东莞',
-    //     areas: areas,
-    // }
+    '横沥': {
+        label: '横沥',
+        areas: areas,
+    }
 };
 
 const props = defineProps<{

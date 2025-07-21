@@ -8,3 +8,8 @@ export const fetchAreas = async () => {
     throw error;
   }
 };
+
+export const FARM_AREA_MAP: Record<
+  string,
+  Record<string, string>
+> = {} as const;

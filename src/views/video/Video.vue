@@ -1,9 +1,13 @@
 <template>
   <div class="video-container">
+    <!-- 农场/区域选择 -->
+
     <div class="video-header">
       <h2>实时监控视频</h2>
+      <FarmAreaSelector v-model:farm="selectedFarm" v-model:area="selectedArea" />
       <div class="video-controls">
-        <el-button type="primary" @click="startStream" :disabled="isStreaming" :loading="isConnecting">
+        <el-button type="primary" @click="startStream" :disabled="isStreaming || !selectedFarm || !selectedArea"
+          :loading="isConnecting">
           <el-icon>
             <VideoPlay />
           </el-icon>
@@ -210,15 +214,16 @@
     <el-dialog v-model="showImageDialog" title="图片查看" width="80%" center>
       <div class="image-dialog">
         <div class="image-wrapper">
+          <!-- testImage -->
           <img :src="currentViewImage" alt="查看图片" class="full-image" />
         </div>
         <div class="image-description">
-          <h3>一共发现 {{ finalResults.length }} 处病虫害</h3>
+          <h3>一共发现 {{ detectResults.length }} 处病虫害</h3>
           <div v-for="(group, index) in finalResults" :key="index">
             <p>{{ group[0].className }} 发现 {{ group.length }} 处：</p>
             <ul>
               <li v-for="(item, i) in group" :key="i">
-                {{ i + 1 }} ->
+                <span class="arrow-icon">{{ i + 1 }}</span>
                 <span :style="{
                   color: item.confidence > 75 ? 'red' :
                     item.confidence > 45 ? 'orange' : 'green'
@@ -231,14 +236,22 @@
         </div>
       </div>
       <template #footer>
-        <el-button @click="downloadImage" type="primary">下载图片</el-button>
-        <el-button @click="showImageDialog = false">关闭</el-button>
+        <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+          <div style="flex: 1; display: flex; justify-content: center;">
+            <el-button @click="downloadImage" type="primary">下载图片</el-button>
+            <el-button @click="showImageDialog = false">关闭</el-button>
+          </div>
+          <span style="font-size: xx-small; color: #606266;">
+            置信度，按概率大小排布，0.75高概率，0.45到0.75是中等概率，0.45下低概率
+          </span>
+        </div>
       </template>
     </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
+import FarmAreaSelector from '@/views/ImageDetect/FarmAreaSelector.vue';
 import { computed, ref, onMounted, onUnmounted } from 'vue'
 import { ElMessage, ElDialog } from 'element-plus'
 import { VideoPlay, VideoPause, FullScreen, VideoCamera, Warning, Loading, Setting, Close, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, Aim, ZoomIn, ZoomOut, ArrowDown as DropdownArrow } from '@element-plus/icons-vue'
@@ -337,8 +350,17 @@ declare module 'flv.js' {
   }
 }
 
-const streamUrl = 'http://8.138.222.173:10000/proxy/sms/local/live/34020000001320000001_34020000001320000001.flv?expired=20250706152005'
+const streamUrls: Record<
+  string,
+  Record<string, string>
+> = {
+  '普宁': {
+    '船埔镇吉告村': 'http://8.138.222.173:10000/proxy/sms/local/live/34020000001320000001_34020000001320000001.flv?expired=20250706152005'
+  }
+}
 
+const selectedFarm = ref('');
+const selectedArea = ref('');
 const videoElement = ref<HTMLVideoElement>()
 const videoContainer = ref<HTMLDivElement>()
 const canvasRef = ref<HTMLCanvasElement>()
@@ -367,6 +389,16 @@ const startStream = async () => {
     ElMessage.error(error.value)
     return
   }
+  if (!selectedFarm.value || !selectedArea.value) {
+    error.value = '请先选择农场和区域'
+    ElMessage.error(error.value)
+    return
+  }
+  if (!streamUrls[selectedFarm.value][selectedArea.value]) {
+    error.value = '所选区域无视频流'
+    ElMessage.error(error.value)
+    return
+  }
 
   try {
     isConnecting.value = true
@@ -378,7 +410,7 @@ const startStream = async () => {
 
     flvPlayer.value = flvjs.createPlayer({
       type: 'flv',
-      url: streamUrl,
+      url: streamUrls[selectedFarm.value][selectedArea.value],
       isLive: true,
       hasAudio: false,
       hasVideo: true
@@ -554,6 +586,8 @@ const detectPest = async () => {
       const formData = new FormData()
       const file = new File([blob], `frame_${new Date().getTime()}.jpg`, { type: 'image/jpeg' })
       formData.append('image', file)
+      formData.append('farm', selectedFarm.value)
+      formData.append('area', selectedArea.value)
 
       try {
         // 调用检测接口
@@ -701,25 +735,27 @@ const controlCamera = async (direction: string) => {
   min-width: 0;
 }
 
-.full-image {
-  width: 100%;
-  height: auto;
-  border-radius: 8px;
-  object-fit: contain;
-}
-
 .image-description {
   width: 250px;
   padding: 20px;
-  background: #f5f7fa;
+  /* background: #f5f7fa; */
   border-radius: 8px;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
+  /* box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1); */
+
+  .arrow-icon::after {
+    content: '→';
+    margin: 0 5px;
+    color: #666;
+  }
 }
 
 .image-description h3 {
   margin: 0 0 15px 0;
   color: #303133;
   font-size: 18px;
+  font-weight: bold;
+  line-height: 1.4;
+  margin-bottom: 0;
 }
 
 .image-description p {
@@ -727,6 +763,23 @@ const controlCamera = async (direction: string) => {
   color: #606266;
   font-size: 14px;
   line-height: 1.6;
+  margin-bottom: 5px;
+}
+
+.image-description ul {
+  list-style: none;
+  /* 移除默认列表样式 */
+  padding: 0;
+  /* 移除内边距 */
+}
+
+.image-description li {
+  margin-bottom: 3px;
+  /* 增加列表项间距 */
+  font-size: 14px;
+  /* 调整列表项字体大小 */
+  color: #505050;
+  /* 调整列表项颜色 */
 }
 
 .video-container {
@@ -876,11 +929,13 @@ const controlCamera = async (direction: string) => {
 }
 
 .full-image {
+  width: 100%;
+  height: auto;
   max-width: 100%;
   max-height: 70vh;
   object-fit: contain;
   border-radius: 8px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  /* box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15); */
 }
 
 .video-player {

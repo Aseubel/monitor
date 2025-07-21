@@ -4,7 +4,7 @@ import { useUserStore } from "../stores/user";
 
 const routes: Array<RouteRecordRaw> = [
   {
-    path: "/login",
+    path: "/monitor/login",
     name: "Login",
     component: () => import("../views/Login.vue"),
     meta: { requiresAuth: false },
@@ -19,11 +19,13 @@ const routes: Array<RouteRecordRaw> = [
         path: "",
         name: "Gis",
         component: () => import("../views/gis/GisPage.vue"),
+        meta: { requiresAdmin: true },
       },
       {
         path: "alerts",
         name: "Alerts",
         component: () => import("../views/Alerts.vue"),
+        meta: { requiresAdmin: true },
       },
       {
         path: "users",
@@ -67,7 +69,7 @@ router.beforeEach((to, from, next) => {
   const token = localStorage.getItem("token");
 
   if (to.meta.requiresAuth && !token) {
-    next("/login");
+    next("/monitor/login");
     return;
   }
 

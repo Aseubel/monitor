@@ -205,7 +205,7 @@
                         @click.stop="showSensorInfo(point)" @mouseover="hoveredItem = { type: 'point', id: point.id }"
                         @mouseleave="hoveredItem = null" class="point-marker" v-show="showSensorLayer">
                         <div v-if="isHovered('point', point.id)" class="tooltip">{{ point.info.split(' - ')[0]
-                        }}</div>
+                            }}</div>
                     </div>
                 </div>
 
@@ -355,7 +355,7 @@ const farmConfigs = ref<FarmConfigs>({
                 ]
             },
             2: {
-                imageUrl: new URL('@/assets/pn1.jpg', import.meta.url).href, // 暂时使用同一张图片
+                imageUrl: new URL('@/assets/puning/pn1.png', import.meta.url).href, // 暂时使用同一张图片
                 areas: [
                     { id: 1, xPercent: 15, yPercent: 20, widthPercent: 25, heightPercent: 20, info: '普宁农场2-A区 - 面积: 3.8公顷 - 种植品种: 樱桃青梅 - 种植日期: 2024-02-20', color: 'rgba(76, 175, 80, 0.3)' },
                     { id: 2, xPercent: 45, yPercent: 35, widthPercent: 22, heightPercent: 25, info: '普宁农场2-B区 - 面积: 4.1公顷 - 种植品种: 大果青梅 - 种植日期: 2024-03-10', color: 'rgba(76, 175, 80, 0.3)' },
@@ -368,7 +368,7 @@ const farmConfigs = ref<FarmConfigs>({
                 ]
             },
             3: {
-                imageUrl: new URL('@/assets/pn1.jpg', import.meta.url).href, // 暂时使用同一张图片
+                imageUrl: new URL('@/assets/puning/pn1.png', import.meta.url).href, // 暂时使用同一张图片
                 areas: [
                     { id: 1, xPercent: 25, yPercent: 15, widthPercent: 30, heightPercent: 25, info: '普宁农场3-甲区 - 面积: 5.2公顷 - 种植品种: 有机青梅 - 种植日期: 2024-01-15', color: 'rgba(76, 175, 80, 0.3)' },
                 ],
