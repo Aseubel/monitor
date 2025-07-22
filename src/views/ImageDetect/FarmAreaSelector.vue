@@ -44,7 +44,7 @@ const farmData: Record<string, { label: string; areas: { value: string; label: s
         label: '普宁',
         areas: [
             { value: '船埔镇吉告村', label: '船埔镇吉告村' },
-            { value: '农场2', label: '农场2' },
+            { value: '茶园', label: '茶园' },
             { value: '农场3', label: '农场3' },
         ],
     },
